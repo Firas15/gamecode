@@ -112,6 +112,12 @@ kbd {
   animation: title-glitch 4s infinite;
 }
 .logo .sub { font-size: .6rem; letter-spacing: .3em; color: var(--dim); margin-top: 14px; }
+/* спонсор под названием — как подпись издателя игры */
+.logo .sponsor { display: inline-flex; align-items: center; gap: 14px; margin-top: 22px; text-decoration: none; }
+.logo .sponsor span { font-size: .55rem; letter-spacing: .2em; color: var(--dim); transition: color .2s; }
+.logo .sponsor img { display: block; height: 30px; width: auto; transition: transform .2s, filter .2s; }
+.logo .sponsor:hover span { color: var(--cyan); }
+.logo .sponsor:hover img { transform: translateY(-2px); filter: drop-shadow(0 0 8px rgba(253,153,104,.5)); }
 @keyframes title-glitch {
   0%, 92%, 100% { transform: none; text-shadow: 4px 4px 0 #005566, 0 0 22px rgba(0,229,255,.5); }
   93% { transform: translateX(-4px); text-shadow: -4px 0 0 var(--pink), 4px 0 0 var(--cyan); }

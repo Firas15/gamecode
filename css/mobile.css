@@ -424,8 +424,6 @@
   .carousel-dot,
   .lb-tab,
   .auth-submit,
-  .aw-btn-login,
-  .aw-btn-register,
   .menu-btn,
   .sidebar-close,
   .aw-username {
@@ -729,4 +727,25 @@
 @media (max-width: 768px) {
   .carousel-wrapper { overflow: hidden; }
   .carousel-track   { overflow: hidden; }
+}
+
+/* Кнопки «ВХОД» и «РЕГ.» в шапке на телефоне — крупнее.
+   Раньше шрифт был 6px, а правило для сенсорных экранов выше
+   сбрасывало их высоту до 10px, и кнопки выходили крошечными. */
+@media (max-width: 768px) {
+  .aw-guest { flex-direction: row; gap: 6px; }
+  .aw-btn-login,
+  .aw-btn-register {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    letter-spacing: 0.5px;
+    padding: 0 12px;
+    min-height: 40px;
+  }
+}
+@media (max-width: 360px) {
+  .aw-btn-login,
+  .aw-btn-register { font-size: 8px; padding: 0 9px; min-height: 38px; }
 }

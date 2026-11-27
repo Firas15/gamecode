@@ -25,6 +25,9 @@
   .sound-btn { top: 8px; right: 8px; font-size: .5rem; }
   #s-menu { gap: 22px; padding: 54px 16px 20px; justify-content: flex-start; overflow-y: auto; }
   .logo { margin-top: 10px; }
+  .logo .sponsor { gap: 10px; margin-top: 16px; }
+  .logo .sponsor span { font-size: .45rem; letter-spacing: .1em; }
+  .logo .sponsor img { height: 20px; }
   .panel { padding: 18px 16px; }
   .panel-title { font-size: .58rem; margin-bottom: 14px; }
   .themes { gap: 10px; }

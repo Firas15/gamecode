@@ -3079,3 +3079,66 @@ span.gc-footer-doc { opacity: 0.55; cursor: default; }
   letter-spacing: 2px;
 }
 .sidebar-partner:hover .partner-name { color: var(--cyan); }
+
+/* ══════════════════════════════════════════════════════════
+   СПОНСОР — Неймарк (img/sponsor-neymark.png), главная, под карточками
+   Картинка: гекон опирается на надпись НЕЙМАРК. Надпись (нижняя
+   ~28% картинки) стоит внутри карточки, а гекон выглядывает над её
+   верхним краем — поэтому картинка выше карточки и сдвинута вверх.
+   ══════════════════════════════════════════════════════════ */
+.sponsor-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 900px;
+  height: 96px;
+  margin: 118px auto 0;
+  padding: 0 28px;
+  background: #0a1328;
+  border: 1px solid var(--border-blue);
+  text-decoration: none;
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+.sponsor-card .hstat-corner { border-color: #ff8c5a; }
+.sponsor-cap,
+.sponsor-go {
+  position: relative;
+  z-index: 1;
+  font-size: 10px;
+  letter-spacing: 1px;
+  white-space: nowrap;
+  transition: color 0.2s;
+}
+.sponsor-cap { color: var(--text-dim); }
+.sponsor-go  { color: #ff8c5a; }
+.sponsor-art {
+  position: absolute;
+  left: 50%;
+  top: -106px;
+  height: 180px;
+  width: auto;
+  transform: translateX(-50%);
+  transition: transform 0.25s;
+}
+.sponsor-card:hover { border-color: #ff8c5a; box-shadow: 0 0 30px rgba(255, 140, 90, 0.12); }
+.sponsor-card:hover .sponsor-art { transform: translateX(-50%) translateY(-4px); }
+.sponsor-card:hover .sponsor-go  { color: var(--cyan); }
+
+/* телефон: картинка меньше, подписи — строкой под логотипом */
+@media (max-width: 640px) {
+  .sponsor-card {
+    height: auto;
+    margin-top: 84px;
+    padding: 64px 14px 14px;
+  }
+  .sponsor-art { height: 130px; top: -77px; }
+  .sponsor-cap, .sponsor-go { font-size: 8px; letter-spacing: 0; }
+}
+
+/* Под карточкой спонсора сразу «ЛУЧШИЕ ИГРЫ»: большой нижний отступ hero
+   (он отделял карточки статистики) здесь давал пустую полосу */
+.hero-wrap .hero-stats { padding-bottom: 0; }
+#games { padding-top: 0; }   /* main на главной; id сильнее правил .main для телефона */
+@media (min-width: 1025px) { #games > .carousel-section:first-child { padding-top: 48px; } }

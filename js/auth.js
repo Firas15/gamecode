@@ -98,7 +98,7 @@
           <span class="aw-btn-full">[ ВОЙТИ ]</span><span class="aw-btn-compact">ВХОД</span>
         </a>
         <a href="${ROOT}/pages/register.php" class="aw-btn-register pixel-text">
-          <span class="aw-btn-full">[ РЕГИСТРАЦИЯ ]</span><span class="aw-btn-compact">РЕГ.</span>
+          <span class="aw-btn-full">[ РЕГИСТРАЦИЯ ]</span><span class="aw-btn-compact">РЕГ</span>
         </a>
       </div>
     `;

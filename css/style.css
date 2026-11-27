@@ -3081,7 +3081,7 @@ span.gc-footer-doc { opacity: 0.55; cursor: default; }
 .sidebar-partner:hover .partner-name { color: var(--cyan); }
 
 /* ══════════════════════════════════════════════════════════
-   СПОНСОР — Неймарк (img/sponsor-neymark.png), главная, под карточками
+   СПОНСОР — Неймарк (img/sponsor-neymark.png), главная, над карточками
    Картинка: гекон опирается на надпись НЕЙМАРК. Надпись (нижняя
    ~28% картинки) стоит внутри карточки, а гекон выглядывает над её
    верхним краем — поэтому картинка выше карточки и сдвинута вверх.
@@ -3094,7 +3094,8 @@ span.gc-footer-doc { opacity: 0.55; cursor: default; }
   gap: 16px;
   max-width: 900px;
   height: 96px;
-  margin: 118px auto 0;
+  /* сверху — место под гекона (картинка выступает на 106px), снизу — с запасом под новогодний снег на карточках */
+  margin: 96px auto 30px;
   padding: 0 28px;
   background: #0a1328;
   border: 1px solid var(--border-blue);
@@ -3130,15 +3131,16 @@ span.gc-footer-doc { opacity: 0.55; cursor: default; }
 @media (max-width: 640px) {
   .sponsor-card {
     height: auto;
-    margin-top: 84px;
+    margin-top: 72px;
+    margin-bottom: 24px;
     padding: 64px 14px 14px;
   }
   .sponsor-art { height: 130px; top: -77px; }
   .sponsor-cap, .sponsor-go { font-size: 8px; letter-spacing: 0; }
 }
 
-/* Под карточкой спонсора сразу «ЛУЧШИЕ ИГРЫ»: большой нижний отступ hero
-   (он отделял карточки статистики) здесь давал пустую полосу */
+/* Под карточками статистики сразу «ЛУЧШИЕ ИГРЫ»: большой нижний отступ hero
+   давал пустую полосу */
 .hero-wrap .hero-stats { padding-bottom: 0; }
 #games { padding-top: 0; }   /* main на главной; id сильнее правил .main для телефона */
 @media (min-width: 1025px) { #games > .carousel-section:first-child { padding-top: 48px; } }

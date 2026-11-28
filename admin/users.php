@@ -151,14 +151,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
 
 $users  = readUsersAdmin();
 
-// Балансы одним запросом, а не по разу на строку таблицы.
+// Балансы и надетые титулы одним запросом, а не по разу на строку таблицы.
 $coinsById = [];
+$equippedTitleById = [];
 if (gc_shop_ready()) {
-    $rows = gamecode_pg_query_all('SELECT id, coins FROM users');
+    $rows = gamecode_pg_query_all('SELECT id, coins, equipped_title FROM users');
     foreach ((is_array($rows) ? $rows : []) as $row) {
         $coinsById[(int)$row['id']] = (int)$row['coins'];
+        $equippedTitleById[(int)$row['id']] = (string)($row['equipped_title'] ?? '');
     }
 }
+
+// Титулы для фильтра: только платные — бесплатные есть у всех, по ним
+// фильтровать нечего. Снятые с продажи тоже берём: у кого-то они куплены.
+$filterTitles = [];
+if (gc_shop_ready()) {
+    foreach (gc_shop_by_kind('title') as $t) {
+        if (gc_shop_is_free($t)) continue;
+        $filterTitles[$t['id']] = $t;
+    }
+}
+$titleFilter = (string)($_GET['title'] ?? '');
+if (!isset($filterTitles[$titleFilter])) $titleFilter = '';
+$titleWornOnly = $titleFilter !== '' && !empty($_GET['worn']);
 
 // Очки одним запросом: сумма по каждой игре, как в таблицах лидеров.
 $pointsById = [];
@@ -177,6 +192,31 @@ if ($search) {
     $users = array_filter($users, fn($u) => stripos($u['nickname'], $search) !== false);
 }
 $users = array_reverse($users);
+
+// Фильтр по титулу: владельцы титула (или только те, кто его носит),
+// от большего числа очков к меньшему.
+if ($titleFilter !== '') {
+    $ownerIds = [];
+    $ownRows = gamecode_pg_query_all(
+        'SELECT user_id FROM shop_purchases WHERE item_id = $1',
+        [$titleFilter]
+    );
+    foreach ((is_array($ownRows) ? $ownRows : []) as $row) {
+        $ownerIds[(int)$row['user_id']] = true;
+    }
+    $users = array_filter($users, function ($u) use ($ownerIds, $equippedTitleById, $titleFilter, $titleWornOnly) {
+        $uid  = (int)$u['id'];
+        $worn = ($equippedTitleById[$uid] ?? '') === $titleFilter;
+        // Надетый считаем и купленным: вдруг титул выдали в обход магазина
+        return $titleWornOnly ? $worn : ($worn || isset($ownerIds[$uid]));
+    });
+    usort($users, function ($a, $b) use ($pointsById) {
+        $pa = (int)($pointsById[(int)$a['id']]['total'] ?? 0);
+        $pb = (int)($pointsById[(int)$b['id']]['total'] ?? 0);
+        return $pb <=> $pa ?: (int)$a['id'] <=> (int)$b['id'];
+    });
+}
+$isFiltered = $search !== '' || $titleFilter !== '';
 ?>
 <!DOCTYPE html>
 <html lang="ru">
@@ -205,15 +245,30 @@ $users = array_reverse($users);
       <span class="adm-ico">🔍</span>
       <input class="adm-input" type="text" name="q" placeholder="Поиск по нику..." value="<?= htmlspecialchars($search) ?>"/>
     </div>
+    <?php if ($filterTitles): ?>
+    <div class="adm-input-wrap" style="max-width:300px" title="Владельцы титула, по убыванию очков">
+      <span class="adm-ico">🏷</span>
+      <select class="adm-input" name="title" onchange="this.form.submit()">
+        <option value="">Все титулы</option>
+        <?php foreach ($filterTitles as $tid => $t): ?>
+        <option value="<?= htmlspecialchars($tid) ?>"<?= $tid === $titleFilter ? ' selected' : '' ?>><?= htmlspecialchars($t['name']) ?><?= !empty($t['hidden']) ? ' (снят с продажи)' : '' ?></option>
+        <?php endforeach; ?>
+      </select>
+    </div>
+    <label class="adm-toggle-label pixel" title="Только те, у кого титул надет сейчас">
+      <input type="checkbox" name="worn" value="1"<?= $titleWornOnly ? ' checked' : '' ?> onchange="this.form.submit()"/>
+      <span class="adm-checkbox-custom"></span>ТОЛЬКО НАДЕТ
+    </label>
+    <?php endif; ?>
     <button type="submit" class="adm-btn pixel">[ НАЙТИ ]</button>
-    <?php if ($search): ?>
+    <?php if ($isFiltered): ?>
     <a href="users.php" class="adm-btn pixel">[ СБРОС ]</a>
     <?php endif; ?>
   </form>
 
   <div class="adm-panel adm-panel--scroll">
     <div class="adm-panel-header">
-      <span class="pixel">👥 ВСЕГО: <?= count($users) ?></span>
+      <span class="pixel">👥 ВСЕГО: <?= count($users) ?><?php if ($titleFilter !== ''): ?> · ТИТУЛ «<?= htmlspecialchars($filterTitles[$titleFilter]['name']) ?>»<?= $titleWornOnly ? ' (НАДЕТ)' : '' ?> · ПО ОЧКАМ ↓<?php endif; ?></span>
     </div>
     <table class="adm-table adm-table-full">
       <thead>
@@ -223,6 +278,7 @@ $users = array_reverse($users);
           <th>Никнейм</th>
           <th>Биография</th>
           <th>Язык</th>
+          <th>Титул</th>
           <th>Пиксель коины</th>
           <th>Очки</th>
           <th>Регистрация</th>
@@ -240,6 +296,12 @@ $users = array_reverse($users);
           <td class="pixel"><?= htmlspecialchars($u['nickname']) ?></td>
           <td class="dim"><?= htmlspecialchars(mb_substr($u['bio'] ?? '', 0, 40)) ?><?= mb_strlen($u['bio'] ?? '') > 40 ? '...' : '' ?></td>
           <td class="pixel dim"><?= htmlspecialchars($u['favorite_lang'] ?? '—') ?></td>
+          <?php
+            $eqTitleId = $equippedTitleById[(int)$u['id']] ?? '';
+            $eqTitle   = $eqTitleId !== '' ? gc_shop_item($eqTitleId) : null;
+            $eqTitleName = ($eqTitle && $eqTitle['kind'] === 'title' && !gc_shop_is_free($eqTitle)) ? $eqTitle['name'] : '';
+          ?>
+          <td class="pixel <?= $eqTitleName === '' ? 'dim' : '' ?> adm-nowrap"><?= $eqTitleName !== '' ? htmlspecialchars($eqTitleName) : '—' ?></td>
           <td>
             <?php if (!gc_shop_ready()): ?>
               <span class="pixel dim">—</span>
@@ -324,7 +386,7 @@ $users = array_reverse($users);
         </tr>
         <?php endforeach; ?>
         <?php if (empty($users)): ?>
-        <tr><td colspan="10" class="pixel dim" style="text-align:center;padding:24px">Нет пользователей</td></tr>
+        <tr><td colspan="11" class="pixel dim" style="text-align:center;padding:24px">Нет пользователей</td></tr>
         <?php endif; ?>
       </tbody>
     </table>

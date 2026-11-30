@@ -29,15 +29,17 @@
     'chat-bot.png': 'chat-bot-ny.png',
     'pixel-portrait.png': 'pixel-portrait-ny.png',
     'itgorky-mascot.png': 'itgorky-mascot-ny.png',
+    'sponsor-neymark.png': 'sponsor-neymark-ny.png',   // гекон на карточке спонсора
     'PIXEL.PNG': 'PIXEL-ny.png',
     // и команда на странице «О нас»
     'FIRAS.PNG': 'FIRAS-ny.png',
     'LERA.PNG': 'LERA-ny.png',
   };
   // Где лежит снег: не везде — только на части карточек.
-  // На карточках команды снега нет; у футера — снег и сосульки по бокам.
+  // На карточках команды и на карточках статистики главной снега нет;
+  // у футера — снег и сосульки по бокам, у карточки спонсора — снег сверху и сосульки снизу.
   const CAP_TARGETS = [
-    { sel: '.hstat-card', every: 1 },
+    { sel: '.sponsor-card', every: 1 },
     { sel: '.content-block', every: 2 },
     { sel: '.footer', every: 1 },
   ];
@@ -93,15 +95,19 @@
       });
     });
 
-    const footer = document.querySelector('.footer');
-    if (footer && !footer.querySelector('.ny-icicles')) {
-      const ice = icicleTiles();
-      html.style.setProperty('--ny-ice', 'url(' + ice + ')');
-      const box = document.createElement('div');
-      box.className = 'ny-icicles';
-      box.setAttribute('aria-hidden', 'true');
-      box.innerHTML = '<i class="ny-ice-l"></i><i class="ny-ice-r"></i>';
-      footer.appendChild(box);
+    // Сосульки: по бокам футера и вдоль нижнего края карточки спонсора
+    const iceHosts = ['.footer', '.sponsor-card']
+      .map((s) => document.querySelector(s))
+      .filter((el) => el && !el.querySelector(':scope > .ny-icicles'));
+    if (iceHosts.length) {
+      html.style.setProperty('--ny-ice', 'url(' + icicleTiles() + ')');
+      iceHosts.forEach((host) => {
+        const box = document.createElement('div');
+        box.className = 'ny-icicles';
+        box.setAttribute('aria-hidden', 'true');
+        box.innerHTML = '<i class="ny-ice-l"></i><i class="ny-ice-r"></i>';
+        host.appendChild(box);
+      });
     }
 
     swapHats(document);

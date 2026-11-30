@@ -79,3 +79,14 @@
 
 /* Цветные квадратики в центре верха футера в новогодней теме не нужны — там снег */
 .footer > .gc-footer-pix { display: none; }
+
+/* ── Карточка спонсора «Неймарк»: гекон в колпаке, снег сверху, сосульки снизу ──
+   Картинка с колпаком (sponsor-neymark-ny.png) выше обычной: тот же масштаб,
+   надпись НЕЙМАРК остаётся на месте, а колпак выступает над карточкой. */
+.sponsor-card { margin-top: 124px; margin-bottom: 56px; }   /* место под колпак и под сосульки */
+.sponsor-art.ny-hat { height: 211px; top: -137px; z-index: 5; }   /* гекон — перед снегом на краю */
+.sponsor-card .ny-icicles { top: calc(100% - 1px); }
+@media (max-width: 640px) {
+  .sponsor-card { margin-top: 94px; margin-bottom: 50px; }
+  .sponsor-art.ny-hat { height: 152px; top: -99px; }
+}

@@ -575,43 +575,19 @@
 .gc-coin--sm { width: 14px; height: 14px; }
 .gc-coin--lg { width: 34px; height: 34px; }
 
-/* Баланс в шапке, слева от виджета пользователя */
+/* Значок серии в шапке, слева от виджета пользователя.
+   Пиксель коины в шапке больше не показываем — они в магазине и профиле. */
 .header-right {
   display: flex;
   align-items: center;
   gap: 12px;
 }
 
-.gc-balance {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 13px;
-  font-family: 'Press Start 2P', monospace;
-  font-size: 11px;
-  line-height: 1;
-  letter-spacing: 1px;
-  color: var(--yellow, #f5d800);
-  background: rgba(245, 216, 0, 0.06);
-  border: 1px solid rgba(245, 216, 0, 0.45);
-  text-decoration: none;
-  white-space: nowrap;
-  transition: all 0.2s;
-}
-.gc-balance:hover {
-  border-color: var(--yellow, #f5d800);
-  box-shadow: 0 0 14px rgba(245, 216, 0, 0.22);
-}
-
 @media (max-width: 900px) {
-  /* В шапке на телефоне и так тесно: гамбургер, логотип, партнёр
-     и виджет. Оставляем монету с числом, убирая лишний воздух. */
   .header-right { gap: 8px; }
-  .gc-balance { font-size: 9px; padding: 8px 9px; gap: 6px; }
   .gc-coin { width: 16px; height: 16px; }
 }
 @media (max-width: 400px) {
-  .gc-balance { font-size: 8px; padding: 7px 7px; gap: 5px; border-width: 1px; }
   .gc-coin { width: 14px; height: 14px; }
 }
 
@@ -628,3 +604,116 @@
 }
 .auth-consent-label .auth-checkbox-custom { margin-top: 1px; }
 .auth-consent-label .auth-link { color: var(--cyan); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ============================================================
+   СЕРИЯ — огонёк, значок в шапке, блок в профиле, заморозка.
+   Логика — includes/streak.php. Цвет огонька задаёт класс
+   gc-flame--<вид>: orange / cyan / purple / green растут с длиной
+   серии, gray — серия ждёт партии сегодня, ash — сгорела.
+   ============================================================ */
+.gc-flame { display: block; width: 14px; height: 18px; flex-shrink: 0; overflow: visible; }
+.gc-flame .px-o { fill: var(--f-o); }
+.gc-flame .px-i { fill: var(--f-i); }
+.gc-flame .px-c { fill: var(--f-c); }
+.gc-flame--orange { --f-o: #ff8c1a; --f-i: #f5d800; --f-c: #fff6c2; }
+.gc-flame--cyan   { --f-o: #00e5ff; --f-i: #9ff3ff; --f-c: #ffffff; }
+.gc-flame--purple { --f-o: #b24bff; --f-i: #ff4d6d; --f-c: #ffd1dc; }
+.gc-flame--green  { --f-o: #39ff14; --f-i: #c8ffb0; --f-c: #ffffff; }
+.gc-flame--gray   { --f-o: #3a4d66; --f-i: #5a7a9a; --f-c: #8aa0b8; }
+.gc-flame--ash    { --f-o: #1f2d42; --f-i: #26364d; --f-c: #33445e; }
+.gc-flame--ice    { --f-o: #7fdcff; --f-i: #c8f4ff; --f-c: #ffffff; }
+
+/* Цвет обвязки (рамки, числа) — от вида серии: класс gc-look--<вид> на контейнере */
+.gc-look--orange { --sc: #ff8c1a; }
+.gc-look--cyan   { --sc: #00e5ff; }
+.gc-look--purple { --sc: #c97bff; }
+.gc-look--green  { --sc: #39ff14; }
+.gc-look--gray   { --sc: #8aa0b8; }
+.gc-look--ash    { --sc: #4a5f7c; }
+
+/* Живой огонь: два кадра, как в старых играх */
+@keyframes gcFlameFlick {
+  0%   { transform: scale(1, 1); }
+  50%  { transform: scale(0.92, 1.07); }
+}
+.gc-flame--orange, .gc-flame--cyan, .gc-flame--purple, .gc-flame--green {
+  transform-origin: 50% 100%;
+  animation: gcFlameFlick 0.8s steps(1) infinite;
+}
+
+/* ── значок в шапке ── */
+.gc-streak {
+  display: flex; align-items: center; gap: 7px;
+  padding: 8px 11px;
+  font-family: 'Press Start 2P', monospace; font-size: 11px; line-height: 1;
+  color: var(--sc, #8aa0b8);
+  background: rgba(10, 19, 40, 0.6);
+  border: 1px solid currentColor;
+  text-decoration: none; white-space: nowrap;
+  transition: box-shadow 0.2s, background 0.2s;
+}
+.gc-streak:hover { box-shadow: 0 0 14px color-mix(in srgb, var(--sc, #8aa0b8) 35%, transparent); }
+.gc-streak--active  { background: color-mix(in srgb, var(--sc) 9%, transparent); }
+.gc-streak--pending { border-style: dashed; }
+.gc-streak--lost, .gc-streak--none { border-color: #1e2e46; }
+
+@media (max-width: 900px) {
+  .gc-streak { font-size: 9px; padding: 7px 8px; gap: 5px; }
+  .gc-streak .gc-flame { width: 11px; height: 14px; }
+}
+@media (max-width: 400px) {
+  .gc-streak { font-size: 8px; padding: 6px 6px; gap: 4px; }
+}
+
+/* ── всплывашка «день засчитан» ── */
+.gc-streak-toast {
+  position: fixed; left: 50%; bottom: 26px; z-index: 1000;
+  transform: translate(-50%, 16px);
+  display: flex; align-items: center; gap: 14px;
+  padding: 14px 18px;
+  font-family: 'Press Start 2P', monospace; font-size: 8px; line-height: 2;
+  color: #c8d8f0; background: #0d1626; border: 2px solid #ff8c1a;
+  box-shadow: 0 0 24px rgba(255, 140, 26, 0.25);
+  opacity: 0; transition: opacity 0.3s, transform 0.3s; pointer-events: none;
+  max-width: min(440px, 92vw);
+}
+.gc-streak-toast b { font-weight: normal; color: #fff; font-size: 10px; }
+.gc-streak-toast .gc-flame { width: 28px; height: 36px; }
+.gc-streak-toast .gc-coin { display: inline-block; vertical-align: -3px; }
+.gc-streak-toast--reward { border-color: #f5d800; box-shadow: 0 0 24px rgba(245, 216, 0, 0.3); color: #f5d800; }
+.gc-streak-toast--on { opacity: 1; transform: translate(-50%, 0); }
+
+/* ── профиль: блок «Серия» ── */
+.content-block[class*="gc-look--"]::before { background: var(--sc); }
+.pstreak { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+.pstreak > .gc-flame { width: 56px; height: 72px; }
+.pstreak-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; flex: 1; min-width: 240px; }
+.pstreak-cal-title { margin: 22px 0 10px; font-size: 7px; letter-spacing: 1px; color: var(--text-dim); }
+.pstreak-cal { display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 4px; max-width: 520px; }
+.pstreak-cal span { aspect-ratio: 1; background: #0a0f19; border: 1px solid #16233a; }
+.pstreak-cal .played { background: color-mix(in srgb, var(--sc) 70%, #08101f); border-color: var(--sc); }
+.pstreak-cal .frozen { background: rgba(127, 220, 255, 0.25); border-color: #7fdcff; }
+.pstreak-cal .today  { border: 1px dashed var(--sc); }
+.pstreak-cal .future { opacity: 0.3; }
+.pstreak-legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 10px; font-size: 7px; color: var(--text-dim); }
+.pstreak-legend i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; vertical-align: -1px; border: 1px solid #16233a; background: #0a0f19; }
+.pstreak-legend i.played { background: var(--sc); border-color: var(--sc); }
+.pstreak-legend i.frozen { background: rgba(127, 220, 255, 0.25); border-color: #7fdcff; }
+@media (max-width: 480px) {
+  .pstreak { flex-direction: column; gap: 16px; }
+  .pstreak > .gc-flame { width: 42px; height: 54px; }
+  .pstreak-nums { width: 100%; min-width: 0; grid-template-columns: 1fr 1fr; }
+  .pstreak-cal { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+}
+
+/* ── магазин: заморозка ── */
+.gc-flame.gc-flame--shop { width: 63px; height: 63px; }
+.gc-shop-card--freeze:hover { border-color: #7fdcff; }
+.gc-freeze-stock { display: flex; align-items: center; gap: 6px; font-family: 'Press Start 2P', monospace; font-size: 7px; color: #8aa2c0; }
+.gc-freeze-slot { width: 10px; height: 10px; border: 1px solid #2a4a66; }
+.gc-freeze-slot--on { background: #7fdcff; border-color: #7fdcff; }
+
+@media (prefers-reduced-motion: reduce) {
+  .gc-flame { animation: none !important; }
+  .gc-streak-toast { transition: none; }
+}

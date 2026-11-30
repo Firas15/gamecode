@@ -21,48 +21,106 @@
   // и от корня — со вложенных страниц. Так же сделано у аватара.
   const IMG = ROOT ? ROOT + '/img/' : 'img/';
 
+  // Пиксель коины в шапке больше не показываем — баланс виден в магазине
+  // и в профиле. Освободившееся место занимает значок серии.
+
+  function removeStreak() {
+    const st = document.getElementById('gcStreak');
+    if (st) st.remove();
+  }
+
+  /* ── СЕРИЯ ───────────────────────────────────────────────
+     Пиксельный огонёк рисуется из той же сетки, что и в PHP
+     (includes/streak.php, GC_STREAK_FLAME), — один вид везде. */
+  const FLAME = ['...o...','..oo...','..ooo.o','.oooooo','.ooiioo','ooiiioo','ooicioo','oicccio','.oiiio.'];
+  const SNOW  = ['...o...','.o.o.o.','..oio..','ooicioo','..oio..','.o.o.o.','...o...'];
+  function pixelSvg(pattern, cls) {
+    const p = { o: '', i: '', c: '' };
+    pattern.forEach((row, y) => [...row].forEach((ch, x) => { if (ch in p) p[ch] += `M${x} ${y}h1v1h-1z`; }));
+    return `<svg class="${cls}" viewBox="0 0 ${pattern[0].length} ${pattern.length}" aria-hidden="true" shape-rendering="crispEdges">` +
+      `<path class="px-o" d="${p.o}"/><path class="px-i" d="${p.i}"/><path class="px-c" d="${p.c}"/></svg>`;
+  }
+  window.gcFlameSvg = (look, extra) => pixelSvg(FLAME, `gc-flame gc-flame--${look}${extra ? ' ' + extra : ''}`);
+  window.gcSnowSvg  = (extra) => pixelSvg(SNOW, `gc-flame gc-flame--ice${extra ? ' ' + extra : ''}`);
+
+  function daysWord(n) {
+    const n10 = n % 10, n100 = n % 100;
+    if (n10 === 1 && n100 !== 11) return 'день';
+    if (n10 >= 2 && n10 <= 4 && (n100 < 12 || n100 > 14)) return 'дня';
+    return 'дней';
+  }
+  window.gcDaysWord = daysWord;
+
+  // Тот же порог цвета, что gc_streak_tier() в PHP
+  const tierOf = (n) => n >= 100 ? 'green' : n >= 30 ? 'purple' : n >= 7 ? 'cyan' : 'orange';
+  window.gcStreakTier = tierOf;
+
   /**
-   * Баланс пиксель коинов слева от виджета пользователя.
+   * Значок серии в шапке, слева от виджета пользователя.
    *
    * Рисуется здесь, а не в разметке страниц: шапка одинаковая на
    * трёх десятках файлов, и держать её в них синхронно вручную —
    * гарантированный источник расхождений. Здесь же уже есть ответ
-   * check-auth.php, в котором баланс и приходит.
+   * check-auth.php, в котором серия и приходит.
    */
-  function renderBalance(coins) {
+  function renderStreak(s) {
     const host = container.parentNode;
-    if (!host) return;
-
-    let el = document.getElementById('gcBalance');
+    if (!host || !s) return;
+    let el = document.getElementById('gcStreak');
     if (!el) {
       el = document.createElement('a');
-      el.id = 'gcBalance';
-      el.className = 'gc-balance';
-      el.href = ROOT + '/pages/shop.php';
-      el.title = 'Пиксель коины — валюта магазина';
+      el.id = 'gcStreak';
+      el.href = ROOT + '/pages/profile.php#streak';
       host.insertBefore(el, container);
     }
-    el.innerHTML =
-      `<img class="gc-coin" src="${IMG}pixel_coin.png" alt="пиксель коин"/>` +
-      `<span class="gc-balance-num">${Number(coins) || 0}</span>`;
+    const tips = {
+      active:  `Серия ${s.current} ${daysWord(s.current)} — сегодня засчитано`,
+      pending: s.rescue > 0
+        ? `Серия ${s.current} — сыграй сегодня, заморозка закроет пропуск`
+        : `Серия ${s.current} — сыграй сегодня, чтобы не потерять`,
+      lost:    `Серия сгорела. Рекорд: ${s.best}. Сыграй партию — начнётся новая`,
+      none:    'Сыграй любую партию — начнётся серия',
+    };
+    el.className = `gc-streak gc-streak--${s.state} gc-look--${s.look}`;
+    el.title = tips[s.state] || '';
+    el.setAttribute('aria-label', el.title);
+    el.innerHTML = window.gcFlameSvg(s.look) + `<span class="gc-streak-num">${Number(s.current) || 0}</span>`;
   }
 
-  function removeBalance() {
-    const el = document.getElementById('gcBalance');
-    if (el) el.remove();
+  // «День засчитан» — после партии, когда игрок вернулся на сайт
+  function streakToast(f) {
+    if (!f || !f.streak) return;
+    const t = document.createElement('div');
+    t.className = 'gc-streak-toast';
+    t.setAttribute('role', 'status');
+    const n = Number(f.streak) || 0;
+    let line = `СЕРИЯ: ${n} ${daysWord(n).toUpperCase()}`;
+    let sub = 'ДЕНЬ ЗАСЧИТАН';
+    if (f.reward > 0) {
+      sub = `НАГРАДА +${f.reward} <img class="gc-coin gc-coin--sm" src="${IMG}pixel_coin.png" alt="пиксель коинов"/>`;
+      t.classList.add('gc-streak-toast--reward');
+    } else if (f.freezes_used > 0) {
+      sub = 'ЗАМОРОЗКА СПАСЛА СЕРИЮ';
+    }
+    const look = tierOf(n);
+    t.innerHTML = window.gcFlameSvg(look) + `<span><b>${line}</b><br>${sub}</span>`;
+    document.body.appendChild(t);
+    requestAnimationFrame(() => t.classList.add('gc-streak-toast--on'));
+    setTimeout(() => { t.classList.remove('gc-streak-toast--on'); setTimeout(() => t.remove(), 400); }, 4800);
   }
 
   // Рендер виджета
   function render(data) {
     if (data.loggedIn && data.banned) {
-      // У заблокированного баланс убираем: показывать ему магазин незачем.
-      removeBalance();
+      // У заблокированного значок серии убираем: играть ему всё равно нельзя.
+      removeStreak();
       renderBanned();
     } else if (data.loggedIn) {
-      renderBalance(data.coins);
+      renderStreak(data.streak);
       renderUser(data);
+      streakToast(data.streakFlash);
     } else {
-      removeBalance();
+      removeStreak();
       renderGuest();
     }
   }

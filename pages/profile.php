@@ -248,6 +248,28 @@ if ($isOwn) {
     $ownedTitles = array_values(array_filter(gc_shop_by_kind('title'), fn($i) => !empty($i['free']) || in_array($i['id'], $ownedItems, true)));
 }
 
+// Серия. Чужим — только число и рекорд: календарь и «сегодня уже
+// играл» выдают, когда человек сидел за компьютером.
+$streakRow = $notFound ? null : gc_streak_row($userId);
+$streak    = $streakRow !== null ? gc_streak_state($streakRow) : null;
+$streakCal = [];
+$streakDaysTotal = 0;
+if ($streak !== null) {
+    $streakAlive = in_array($streak['state'], ['active', 'pending'], true);
+    if (!$isOwn) {
+        $streak['look'] = $streakAlive ? $streak['tier'] : 'ash';
+    }
+    if ($isOwn) {
+        $streakCal = gc_streak_calendar($userId, $streakRow, gc_streak_shift($streak['today'], -29), $streak['today']);
+        $cnt = gamecode_pg_query_all(
+            "SELECT COUNT(DISTINCT (created_at AT TIME ZONE 'Europe/Moscow')::date) AS n
+               FROM scores WHERE user_id = $1 AND (meta->>'admin') IS DISTINCT FROM 'true'",
+            [$userId]
+        );
+        $streakDaysTotal = (int)($cnt[0]['n'] ?? 0);
+    }
+}
+
 // Те же списки проверяет сервер (includes/auth.php)
 $langs    = array_merge([''], GC_PROFILE_LANGS);
 $games    = array_merge([''], GC_PROFILE_GAMES);
@@ -411,6 +433,54 @@ $regDate  = date('d.m.Y', strtotime($user['created_at']));
         <?php endif; ?>
       </div>
     </div>
+
+    <!-- Серия -->
+    <?php if ($streak !== null):
+        $sLook = $streak['look'];
+        $sWord = gc_streak_days_word($streak['current']); ?>
+    <div class="content-block gc-look--<?= htmlspecialchars($sLook) ?>" id="streak" style="animation-delay:0.02s">
+      <h2 class="block-title" style="color:var(--sc)">[ СЕРИЯ ]</h2>
+      <div class="pstreak">
+        <?= gc_streak_flame_svg($sLook) ?>
+        <div class="pstreak-nums">
+          <div class="profile-stat">
+            <div class="pstat-val pixel-text" style="color:var(--sc)"><?= $streak['current'] ?> <?= mb_strtoupper($sWord) ?></div>
+            <div class="pstat-label pixel-text">Серия сейчас</div>
+          </div>
+          <div class="profile-stat">
+            <div class="pstat-val pixel-text yellow"><?= $streak['best'] ?></div>
+            <div class="pstat-label pixel-text">Рекорд</div>
+          </div>
+          <?php if ($isOwn): ?>
+          <div class="profile-stat">
+            <div class="pstat-val pixel-text cyan"><?= $streakDaysTotal ?></div>
+            <div class="pstat-label pixel-text">Дней с игрой</div>
+          </div>
+          <div class="profile-stat">
+            <div class="pstat-val pixel-text" style="color:#7fdcff;display:flex;align-items:center;justify-content:center;gap:8px">
+              <?= gc_streak_snow_svg() ?><?= $streak['freezes'] ?>/<?= $streak['freeze_max'] ?>
+            </div>
+            <div class="pstat-label pixel-text">Заморозки</div>
+          </div>
+          <?php endif; ?>
+        </div>
+      </div>
+
+      <?php if ($isOwn): ?>
+        <div class="pstreak-cal-title pixel-text">ПОСЛЕДНИЕ 30 ДНЕЙ</div>
+        <div class="pstreak-cal gc-look--<?= htmlspecialchars($streak['tier']) ?>">
+          <?php foreach ($streakCal as $d): ?>
+            <span class="<?= $d['status'] ?>" title="<?= htmlspecialchars(date('d.m', strtotime($d['day']))) ?>"></span>
+          <?php endforeach; ?>
+        </div>
+        <div class="pstreak-legend pixel-text gc-look--<?= htmlspecialchars($streak['tier']) ?>">
+          <span><i class="played"></i>играл</span>
+          <span><i class="frozen"></i>заморозка</span>
+          <span><i></i>пропуск</span>
+        </div>
+      <?php endif; ?>
+    </div>
+    <?php endif; ?>
 
     <!-- Очки по играм -->
     <?php if (!empty($bestPerGame)): ?>

@@ -32,6 +32,19 @@ if (!is_array($body)) $body = $_POST;
 $action = isset($body['action'])  ? trim((string)$body['action'])  : '';
 $itemId = isset($body['item_id']) ? trim((string)$body['item_id']) : '';
 
+// Заморозка серии — расходник, а не предмет каталога: её можно
+// купить несколько раз, поэтому у неё своя ветка (includes/streak.php).
+if ($action === 'buy_freeze') {
+    $res = gc_streak_buy_freeze($userId);
+    if (empty($res['ok'])) {
+        http_response_code(400);
+        echo json_encode(['ok' => false, 'error' => $res['error'] ?? 'Не получилось'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    echo json_encode(['ok' => true, 'action' => $action, 'coins' => $res['coins'], 'freezes' => $res['freezes']], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
 if (!in_array($action, ['buy', 'equip'], true)) {
     http_response_code(400);
     echo json_encode(['ok' => false, 'error' => 'Неизвестное действие'], JSON_UNESCAPED_UNICODE);

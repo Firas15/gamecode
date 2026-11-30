@@ -270,10 +270,18 @@ function gc_shop_wallet(int $userId): array {
     );
     if (!is_array($rows) || empty($rows)) return $empty;
 
+    // Заморозки серии — расходник, в shop_purchases их нет: потраченное
+    // на них лежит отдельным счётчиком в users (см. includes/streak.php).
+    $spent = (int)($rows[0]['spent'] ?? 0);
+    if (function_exists('gc_streak_ready') && gc_streak_ready()) {
+        $extra = gamecode_pg_query_all('SELECT streak_freeze_spent FROM users WHERE id = $1', [$userId]);
+        $spent += (int)($extra[0]['streak_freeze_spent'] ?? 0);
+    }
+
     return [
         'coins'  => (int)($rows[0]['coins'] ?? 0),
         'earned' => (int)($rows[0]['coins_earned'] ?? 0),
-        'spent'  => (int)($rows[0]['spent'] ?? 0),
+        'spent'  => $spent,
     ];
 }
 

@@ -20,6 +20,7 @@ $ready    = gc_shop_ready();
 $wallet   = gc_shop_wallet($userId);
 $owned    = gc_shop_purchased($userId);
 $equipped = gc_shop_equipped($userId);
+$streakRow = gc_streak_row($userId);   // null — серия ещё не подключена
 
 $sections = [
     ['kind' => 'frame',  'title' => '[ РАМКИ ]',   'accent' => 'cyan',   'hint' => 'Обводка вокруг аватара. Видна в профиле и в таблице лидеров.'],
@@ -146,6 +147,39 @@ function shop_page_on(array $item, array $equipped): bool {
       Очки при покупке НЕ тратятся — место в таблице лидеров остаётся на месте.
       Купленное остаётся навсегда, переключать между своими вещами можно сколько угодно.
     </p>
+
+    <?php if ($streakRow !== null):
+        $frz     = (int)$streakRow['streak_freezes'];
+        $frzFull = $frz >= GC_STREAK_FREEZE_MAX; ?>
+      <div class="content-block cyan-accent" style="animation-delay:0s">
+        <h2 class="block-title cyan">[ СЕРИЯ ]</h2>
+        <p class="gc-shop-note">
+          Заморозка спасает серию, если пропустил день: срабатывает сама, на следующей партии.
+          Один пропущенный день — одна заморозка. В запасе — не больше <?= GC_STREAK_FREEZE_MAX ?>.
+        </p>
+        <div class="gc-shop-grid">
+          <div class="gc-shop-card gc-shop-card--freeze<?= $frz > 0 ? ' gc-shop-card--owned' : '' ?>" data-item="streak_freeze">
+            <div class="gc-shop-preview"><?= gc_streak_snow_svg('gc-flame--shop') ?></div>
+            <div class="gc-shop-name">Заморозка серии</div>
+            <div class="gc-freeze-stock" aria-label="В запасе <?= $frz ?> из <?= GC_STREAK_FREEZE_MAX ?>">
+              <?php for ($i = 0; $i < GC_STREAK_FREEZE_MAX; $i++): ?>
+                <span class="gc-freeze-slot<?= $i < $frz ? ' gc-freeze-slot--on' : '' ?>"></span>
+              <?php endfor; ?>
+              <span>В ЗАПАСЕ <?= $frz ?>/<?= GC_STREAK_FREEZE_MAX ?></span>
+            </div>
+            <div class="gc-shop-price">
+              <img class="gc-coin gc-coin--sm" src="../img/pixel_coin.png" alt=""/><?= GC_STREAK_FREEZE_PRICE ?>
+            </div>
+            <?php if ($frzFull): ?>
+              <button class="gc-shop-btn" disabled>[ ЗАПАС ПОЛОН ]</button>
+            <?php else: ?>
+              <button class="gc-shop-btn" data-action="buy_freeze"
+                      <?= GC_STREAK_FREEZE_PRICE > (int)$wallet['coins'] ? 'data-poor="1"' : '' ?>>[ КУПИТЬ ]</button>
+            <?php endif; ?>
+          </div>
+        </div>
+      </div>
+    <?php endif; ?>
 
     <?php foreach ($sections as $section):
         // true — снятое с продажи на витрину не попадает.
@@ -291,7 +325,7 @@ function shop_page_on(array $item, array $equipped): bool {
         const itemId = card.dataset.item;
 
         // Покупка необратима, поэтому спрашиваем. Надеть — нет, там нечего терять.
-        if (action === 'buy') {
+        if (action === 'buy' || action === 'buy_freeze') {
           if (btn.dataset.poor) { toast('Не хватает пиксель коинов — сыграй ещё', true); return; }
           const name  = card.querySelector('.gc-shop-name').textContent.trim();
           const price = card.querySelector('.gc-shop-price').textContent.trim();
@@ -309,7 +343,7 @@ function shop_page_on(array $item, array $equipped): bool {
           const data = await res.json();
           if (!data.ok) { toast(data.error || 'Не получилось', true); btn.disabled = false; return; }
 
-          toast(action === 'buy' ? 'Куплено!' : 'Надето!');
+          toast(action === 'equip' ? 'Надето!' : 'Куплено!');
           // Перерисовываем страницу целиком: надетый предмет меняет вид
           // сразу нескольких карточек, и собирать это руками дороже,
           // чем один запрос к серверу.

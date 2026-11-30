@@ -309,6 +309,9 @@ cache_invalidate_leaderboard($gameId);
 // Очки при этом не расходуются: таблица лидеров живёт своей шкалой.
 $coinsEarned = gc_shop_award_coins($userId, $score);
 
+// Серия: первая партия за день засчитывает день (а бывает, и награду).
+$streak = gc_streak_on_game($userId);
+
 // users.best_score — сумма всех очков игрока. Считает и записывает база
 // одним запросом, только для этого пользователя.
 gamecode_user_sync_best_score($userId);
@@ -328,4 +331,5 @@ echo json_encode([
     'total_game_score' => $totalAfterGame,
     'coins_earned' => $coinsEarned,
     'coins' => gc_shop_coins($userId),
+    'streak' => $streak,
 ]);

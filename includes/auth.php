@@ -3,6 +3,7 @@
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/assets.php';
 require_once __DIR__ . '/shop.php';
+require_once __DIR__ . '/streak.php';
 require_once __DIR__ . '/rate_limit.php';
 
 if (session_status() === PHP_SESSION_NONE) {
@@ -66,6 +67,10 @@ function gc_attach_pending_score(int $userId): void {
     // Оба значения меняет сама база — см. комментарий в includes/db.php.
     gamecode_user_bump_games_played($userId);
     gamecode_user_sync_best_score($userId);
+
+    // Партия сыграна — засчитываем и день серии.
+    gc_streak_on_game($userId);
+
     cache_invalidate_user($userId, (string)($_SESSION['nickname'] ?? ''));
 }
 

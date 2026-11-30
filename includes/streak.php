@@ -36,7 +36,7 @@ const GC_STREAK_TZ               = 'Europe/Moscow';
 const GC_STREAK_FIRST_REWARD_DAY = 7;
 const GC_STREAK_REWARD_EVERY     = 10;
 const GC_STREAK_REWARD_COINS     = 300;
-const GC_STREAK_FREEZE_PRICE     = 150;
+const GC_STREAK_FREEZE_PRICE     = 1500;
 const GC_STREAK_FREEZE_MAX       = 2;
 
 /** Пиксельный огонёк 7×9: o — край, i — середина, c — сердцевина. */

@@ -713,6 +713,18 @@
 .gc-freeze-slot { width: 10px; height: 10px; border: 1px solid #2a4a66; }
 .gc-freeze-slot--on { background: #7fdcff; border-color: #7fdcff; }
 
+/* Переход из профиля по «Заморозкам»: шапка фиксированная, поэтому
+   отступ сверху, и раздел на секунду подсвечивается */
+.gc-shop-anchor { scroll-margin-top: calc(var(--header-h, 80px) + 16px); }
+.gc-shop-anchor:target { animation: gcFreezeTarget 1.6s ease-out 0.3s; }
+@keyframes gcFreezeTarget {
+  0%, 40% { border-color: #7fdcff; box-shadow: 0 0 24px rgba(127, 220, 255, 0.35); }
+}
+
+/* Плитка «Заморозки» в профиле — ссылка в магазин */
+.pstreak-freeze-link { display: block; text-decoration: none; transition: border-color 0.2s, box-shadow 0.2s; }
+.pstreak-freeze-link:hover { border-color: #7fdcff; box-shadow: 0 0 14px rgba(127, 220, 255, 0.2); }
+
 @media (prefers-reduced-motion: reduce) {
   .gc-flame { animation: none !important; }
   .gc-streak-toast { transition: none; }

@@ -456,12 +456,12 @@ $regDate  = date('d.m.Y', strtotime($user['created_at']));
             <div class="pstat-val pixel-text cyan"><?= $streakDaysTotal ?></div>
             <div class="pstat-label pixel-text">Дней с игрой</div>
           </div>
-          <div class="profile-stat">
+          <a class="profile-stat pstreak-freeze-link" href="shop.php#freeze" title="Купить заморозку в магазине">
             <div class="pstat-val pixel-text" style="color:#7fdcff;display:flex;align-items:center;justify-content:center;gap:8px">
               <?= gc_streak_snow_svg() ?><?= $streak['freezes'] ?>/<?= $streak['freeze_max'] ?>
             </div>
-            <div class="pstat-label pixel-text">Заморозки</div>
-          </div>
+            <div class="pstat-label pixel-text">Заморозки ›</div>
+          </a>
           <?php endif; ?>
         </div>
       </div>

@@ -253,7 +253,6 @@ if ($isOwn) {
 $streakRow = $notFound ? null : gc_streak_row($userId);
 $streak    = $streakRow !== null ? gc_streak_state($streakRow) : null;
 $streakCal = [];
-$streakDaysTotal = 0;
 if ($streak !== null) {
     $streakAlive = in_array($streak['state'], ['active', 'pending'], true);
     if (!$isOwn) {
@@ -261,12 +260,6 @@ if ($streak !== null) {
     }
     if ($isOwn) {
         $streakCal = gc_streak_calendar($userId, $streakRow, gc_streak_shift($streak['today'], -29), $streak['today']);
-        $cnt = gamecode_pg_query_all(
-            "SELECT COUNT(DISTINCT (created_at AT TIME ZONE 'Europe/Moscow')::date) AS n
-               FROM scores WHERE user_id = $1 AND (meta->>'admin') IS DISTINCT FROM 'true'",
-            [$userId]
-        );
-        $streakDaysTotal = (int)($cnt[0]['n'] ?? 0);
     }
 }
 
@@ -440,44 +433,50 @@ $regDate  = date('d.m.Y', strtotime($user['created_at']));
         $sWord = gc_streak_days_word($streak['current']); ?>
     <div class="content-block gc-look--<?= htmlspecialchars($sLook) ?>" id="streak" style="animation-delay:0.02s">
       <h2 class="block-title" style="color:var(--sc)">[ СЕРИЯ ]</h2>
+
+      <!-- Слева — огонь и текущая серия, справа — рекорд и заморозки -->
       <div class="pstreak">
-        <?= gc_streak_flame_svg($sLook) ?>
-        <div class="pstreak-nums">
-          <div class="profile-stat">
-            <div class="pstat-val pixel-text" style="color:var(--sc)"><?= $streak['current'] ?> <?= mb_strtoupper($sWord) ?></div>
-            <div class="pstat-label pixel-text">Серия сейчас</div>
+        <div class="pstreak-main">
+          <?= gc_streak_flame_svg($sLook) ?>
+          <div>
+            <div class="pstreak-num pixel-text"><?= $streak['current'] ?><small><?= mb_strtoupper($sWord) ?></small></div>
+            <div class="pstreak-cap pixel-text">СЕРИЯ СЕЙЧАС</div>
           </div>
-          <div class="profile-stat">
-            <div class="pstat-val pixel-text yellow"><?= $streak['best'] ?></div>
-            <div class="pstat-label pixel-text">Рекорд</div>
+        </div>
+        <div class="pstreak-side">
+          <div class="pstreak-chip">
+            <span class="pstreak-chip-lbl pixel-text">РЕКОРД</span>
+            <span class="pstreak-chip-val pixel-text yellow"><?= $streak['best'] ?></span>
           </div>
           <?php if ($isOwn): ?>
-          <div class="profile-stat">
-            <div class="pstat-val pixel-text cyan"><?= $streakDaysTotal ?></div>
-            <div class="pstat-label pixel-text">Дней с игрой</div>
-          </div>
-          <a class="profile-stat pstreak-freeze-link" href="shop.php#freeze" title="Купить заморозку в магазине">
-            <div class="pstat-val pixel-text" style="color:#7fdcff;display:flex;align-items:center;justify-content:center;gap:8px">
-              <?= gc_streak_snow_svg() ?><?= $streak['freezes'] ?>/<?= $streak['freeze_max'] ?>
-            </div>
-            <div class="pstat-label pixel-text">Заморозки ›</div>
+          <a class="pstreak-chip pstreak-chip--freeze" href="shop.php#freeze" title="Купить заморозку в магазине">
+            <span class="pstreak-chip-lbl pixel-text">ЗАМОРОЗКИ ›</span>
+            <span class="pstreak-chip-val pixel-text"><?= gc_streak_snow_svg() ?><?= $streak['freezes'] ?>/<?= $streak['freeze_max'] ?></span>
           </a>
           <?php endif; ?>
         </div>
       </div>
 
       <?php if ($isOwn): ?>
-        <div class="pstreak-cal-title pixel-text">ПОСЛЕДНИЕ 30 ДНЕЙ</div>
-        <div class="pstreak-cal gc-look--<?= htmlspecialchars($streak['tier']) ?>">
+      <div class="pstreak-cal-box gc-look--<?= htmlspecialchars($streak['tier']) ?>">
+        <div class="pstreak-cal-head pixel-text">
+          <span>ПОСЛЕДНИЕ 30 ДНЕЙ</span>
+          <span class="pstreak-legend">
+            <span><i class="played"></i>играл</span>
+            <span><i class="frozen"></i>заморозка</span>
+            <span><i></i>пропуск</span>
+          </span>
+        </div>
+        <div class="pstreak-cal">
           <?php foreach ($streakCal as $d): ?>
             <span class="<?= $d['status'] ?>" title="<?= htmlspecialchars(date('d.m', strtotime($d['day']))) ?>"></span>
           <?php endforeach; ?>
         </div>
-        <div class="pstreak-legend pixel-text gc-look--<?= htmlspecialchars($streak['tier']) ?>">
-          <span><i class="played"></i>играл</span>
-          <span><i class="frozen"></i>заморозка</span>
-          <span><i></i>пропуск</span>
+        <div class="pstreak-cal-ends pixel-text">
+          <span><?= htmlspecialchars(date('d.m', strtotime($streakCal[0]['day']))) ?></span>
+          <span>СЕГОДНЯ</span>
         </div>
+      </div>
       <?php endif; ?>
     </div>
     <?php endif; ?>

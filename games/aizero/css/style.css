@@ -1,0 +1,584 @@
+/* ============================================================
+   AI ZERO — стили (ПК). Телефоны — css/mobile.css
+   Оформление как у «Сортировщика» и «Миллионера»: та же палитра,
+   пиксельный шрифт, кнопки, HUD и карточки.
+   ============================================================ */
+
+/* Шрифт — локальный, из «Глюк-атаки»: игра не зависит от Google Fonts */
+@font-face {
+  font-family: 'Press Start 2P';
+  src: url('../../glitch/assets/fonts/press-start-2p-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Press Start 2P';
+  src: url('../../glitch/assets/fonts/press-start-2p-latin.woff2') format('woff2');
+  font-display: block;
+}
+:root {
+  --bg-dark:     #080c14;
+  --bg-card:     #0d1626;
+  --bg-card2:    #111e35;
+  --border-blue: #1a3a6b;
+  --border-glow: #2a5fbf;
+
+  --green:  #39ff14;
+  --yellow: #f5d800;
+  --pink:   #ff4d6d;
+  --cyan:   #00e5ff;
+  --purple: #b24bff;
+  --accent: #b24bff;
+  --orange: #ff8c1a;
+
+  --text-main:   #c8d8f0;
+  --text-dim:    #5a7a9a;
+  --text-bright: #ffffff;
+
+  --font-pixel: 'Press Start 2P', monospace;
+  --lvl: var(--cyan);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+body {
+  background: var(--bg-dark);
+  color: var(--text-main);
+  font-family: var(--font-pixel);
+  font-size: 10px;
+  line-height: 1.7;
+  -webkit-tap-highlight-color: transparent;
+}
+button { font-family: inherit; cursor: pointer; }
+#stars-canvas { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+
+.pixel-text { font-family: var(--font-pixel); }
+.accent { color: var(--accent); }
+.hidden { display: none !important; }
+
+/* ---------- экраны ---------- */
+.screen {
+  position: fixed; inset: 0; z-index: 10;
+  display: flex; flex-direction: column; align-items: center;
+  overflow-y: auto; overflow-x: hidden;
+  opacity: 0; pointer-events: none; transition: opacity .3s ease;
+}
+.screen.active { opacity: 1; pointer-events: all; }
+/* весь интерфейс одним множителем: --ui задаёт game.js по размеру окна (на телефоне 1) */
+.screen, #toasts { zoom: var(--ui, 1); }
+#s-game { zoom: var(--ui-game, 1); }
+/* кнопка «на главную» живёт в меню, но размер — как в других играх */
+#s-menu .back-btn { zoom: calc(1 / var(--ui, 1)); }
+
+.back-btn {
+  position: fixed; top: 16px; left: 16px; z-index: 999;
+  font-family: var(--font-pixel); font-size: 9px; color: var(--cyan);
+  border: 1px solid var(--cyan); padding: 8px 14px; background: rgba(0,0,0,.7);
+  text-decoration: none; transition: all .2s;
+}
+.back-btn:hover { background: var(--cyan); color: var(--bg-dark); box-shadow: 0 0 20px rgba(0,229,255,.5); }
+
+.sound-btn {
+  position: fixed; top: 16px; right: 16px; z-index: 999;
+  font-size: 8px; color: var(--text-dim); background: rgba(0,0,0,.6);
+  border: 1px solid var(--border-blue); padding: 8px 10px;
+}
+.sound-btn:hover { color: var(--cyan); border-color: var(--cyan); }
+body.in-game .sound-btn { display: none; }
+
+/* ---------- кнопки ---------- */
+.btn-prim, .btn-sec {
+  font-size: 10px; letter-spacing: 1px; padding: 14px 22px; background: rgba(0,0,0,.4); transition: all .2s;
+}
+.btn-prim { color: var(--cyan); border: 2px solid var(--cyan); }
+.btn-prim:hover { background: var(--cyan); color: var(--bg-dark); box-shadow: 0 0 22px rgba(0,229,255,.45); }
+.btn-prim--green { color: var(--green); border-color: var(--green); }
+.btn-prim--green:hover { background: var(--green); box-shadow: 0 0 22px rgba(57,255,20,.4); }
+.btn-sec { color: var(--text-main); border: 2px solid var(--border-glow); }
+.btn-sec:hover { border-color: var(--text-main); }
+.btn-prim:disabled, .btn-sec:disabled { opacity: .5; cursor: wait; }
+
+/* ============================================================
+   МЕНЮ — 10 уровней, открываются по порядку
+   ============================================================ */
+#s-menu { gap: 26px; padding: 80px 20px 40px; justify-content: flex-start; }
+.menu-head { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.menu-title { font-size: clamp(22px, 3.4vw, 36px); color: var(--text-bright); letter-spacing: 4px; line-height: 1.5; text-shadow: 3px 3px 0 #1a2a50; }
+.menu-subtitle { font-size: 9px; color: var(--text-dim); letter-spacing: 2px; }
+
+.level-cards { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; width: 100%; max-width: 980px; }
+.level-card {
+  --c: var(--cyan);
+  position: relative; min-width: 0; color: var(--c);
+  background: var(--bg-card); border: 2px solid var(--c); padding: 18px 10px 16px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center;
+  transition: transform .2s, box-shadow .2s, background .2s;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+.level-card:hover, .level-card:focus-visible { transform: translateY(-4px); background: var(--bg-card2); box-shadow: 0 0 26px -6px var(--c); outline: none; }
+.level-card .lc-num { font-size: 20px; letter-spacing: 2px; }
+.level-card .lc-name { font-size: 8px; line-height: 1.8; color: var(--text-main); }
+/* закрытый уровень: тусклый, с замком */
+.level-card.locked { border-color: var(--border-blue); cursor: default; }
+.level-card.locked .lc-num, .level-card.locked .lc-name { color: var(--text-dim); opacity: .6; }
+.level-card.locked:hover { transform: none; box-shadow: none; background: var(--bg-card); }
+.level-card .lc-lock { position: absolute; top: 8px; right: 8px; width: 14px; height: 16px; image-rendering: pixelated; }
+.level-card.locked.shake { animation: shake .35s; }
+.menu-actions { display: flex; gap: 14px; }
+.guest-note { max-width: 640px; font-size: 8px; line-height: 2; color: var(--text-dim); text-align: center; border: 1px dashed var(--border-blue); padding: 10px 14px; }
+.guest-note a { color: var(--cyan); }
+
+/* ============================================================
+   КАК ИГРАТЬ
+   ============================================================ */
+#s-howto { justify-content: flex-start; padding: 60px 20px 40px; }
+.howto-box { width: 100%; max-width: 760px; background: var(--bg-card); border: 2px solid var(--border-glow); padding: 26px 28px; display: flex; flex-direction: column; gap: 18px; }
+.howto-title { font-size: 13px; color: var(--cyan); }
+.howto-box .btn-prim { align-self: center; }
+
+/* ============================================================
+   УРОВЕНЬ
+   ============================================================ */
+#s-game { overflow: hidden; }
+.hud {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex: none;
+  padding: 12px 20px; background: rgba(8,12,20,.92); border-bottom: 1px solid var(--border-blue); position: relative; z-index: 3;
+}
+.hud-lv { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.hud-lbl { font-size: 7px; color: var(--text-dim); letter-spacing: 1px; }
+.hud-lvname { font-size: 11px; color: var(--lvl); letter-spacing: 2px; }
+.btn-esc { font-size: 8px; color: var(--text-dim); background: none; border: 1px solid var(--border-blue); padding: 8px 10px; min-width: 34px; flex: none; }
+.btn-esc:hover { color: var(--cyan); border-color: var(--cyan); }
+@keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+/* поле уровня: тонкая сетка, как в остальных играх */
+.field {
+  flex: 1; width: 100%; min-height: 0; position: relative; overflow-x: hidden; overflow-y: auto; z-index: 1;
+  scrollbar-gutter: stable;   /* полоса прокрутки, появляясь, не сдвигает сцену вбок */
+  display: flex; flex-direction: column;
+  touch-action: pan-y; user-select: none; -webkit-user-select: none;
+}
+.field::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background-image: linear-gradient(rgba(26,58,107,.18) 1px, transparent 1px), linear-gradient(90deg, rgba(26,58,107,.18) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* ============================================================
+   СЦЕНА УРОВНЯ: робот и сканер, задание, рабочая зона, таблица
+   ============================================================ */
+.field > .stage { margin: 0 auto; }
+.stage { position: relative; width: 100%; max-width: 1180px; display: flex; gap: 24px; align-items: flex-start; justify-content: center; padding: 88px 16px 6px; }
+.st-main { flex: 1 1 auto; min-width: 0; max-width: 720px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+/* верх сцены: «что видишь ты» — робот — «что видит НУЛИК» */
+.st-top { display: grid; grid-template-columns: 1fr auto 1fr; grid-template-areas: 'scan zero eye'; align-items: end; gap: 22px; width: 100%; }
+.st-top > .zero { grid-area: zero; }
+.st-top > .scan { grid-area: scan; justify-self: end; }
+.st-top > .eye { grid-area: eye; justify-self: start; margin-bottom: 6px; }
+.scan { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-bottom: 6px; }
+.scan-cv { display: block; image-rendering: pixelated; image-rendering: crisp-edges; filter: drop-shadow(0 0 12px rgba(42,95,191,.3)); }
+.scan-lbl { font-size: 7px; color: var(--cyan); letter-spacing: 1px; }
+
+.task { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 30px; max-width: 640px; }
+.task-main { font-size: 11px; color: var(--lvl); letter-spacing: 1px; line-height: 1.8; }
+.task-main.bad { color: var(--pink); }
+.task-main.pop { animation: pop .3s steps(3); }
+.task-sub { font-size: 8px; color: var(--text-dim); line-height: 1.9; }
+.task-sub:empty { display: none; }
+.work { width: 100%; display: flex; flex-direction: column; align-items: center; }
+
+/* перетаскивание: копия под пальцем, «поднятый» нажатием предмет */
+.drag-ghost { position: fixed !important; left: 0; top: 0; z-index: 900; animation: none !important; pointer-events: none; margin: 0 !important; opacity: .92; box-shadow: 0 0 18px -2px var(--cyan); }
+.lifted { opacity: .3; }
+.picked { outline: 2px solid var(--yellow); outline-offset: 2px; animation: bob .5s steps(2) infinite; }
+@keyframes bob { 50% { transform: translateY(-3px); } }
+@keyframes pop { 0% { transform: scale(.9); } 60% { transform: scale(1.06); } 100% { transform: none; } }
+
+/* ---------- уровень 1: провода ---------- */
+.l1-wire { position: relative; width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 74px; padding: 2px 0 6px; }
+.cables { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 2; }
+.ports { background: var(--bg-card); border: 2px solid var(--border-glow); padding: 10px 12px 12px; }
+.ports-lbl { font-size: 7px; color: var(--text-dim); margin-bottom: 10px; letter-spacing: 1px; }
+.ports-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.port {
+  --dc: var(--cyan);
+  display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 6px 8px; min-width: 0;
+  background: var(--bg-dark); border: 2px dashed var(--border-glow); transition: border-color .15s, box-shadow .15s;
+}
+.port .pxi { width: 27px; height: 27px; color: var(--text-main); display: block; }
+.port-name { font-size: 8px; color: var(--text-main); }
+.port-hole { order: 3; width: 22px; height: 10px; background: #000; border: 2px solid #4a6ea8; }
+.l1-wire.armed .port:not(.on), .port.over { border-style: solid; border-color: var(--cyan); box-shadow: 0 0 16px -4px var(--cyan); }
+.port.on { border-style: solid; border-color: var(--dc); }
+.port.on .port-hole { background: var(--dc); border-color: var(--dc); box-shadow: 0 0 10px var(--dc); }
+.port.shake { animation: shake .35s; border-color: var(--pink); }
+
+.devices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.dev {
+  --dc: var(--cyan);
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 6px 10px; min-width: 0;
+  background: var(--bg-card); border: 2px solid var(--dc); color: var(--dc);
+}
+.dev .pxi { width: 36px; height: 36px; display: block; }
+.dev-name { font-size: 8px; color: var(--text-main); }
+.plug {
+  position: absolute; left: 50%; top: -16px; transform: translateX(-50%); z-index: 3;
+  width: 30px; height: 24px; padding: 0; background: var(--dc); border: 3px solid #080c14; outline: 2px solid var(--dc);
+  cursor: grab; touch-action: none; animation: plugHint 1.2s steps(2) infinite;
+}
+.plug span { position: absolute; left: 50%; top: -9px; width: 10px; height: 7px; margin-left: -5px; background: #c8d8f0; border: 2px solid #080c14; border-bottom: none; }
+.plug.picked { animation: bob .5s steps(2) infinite; }
+.plug.drag-ghost { left: 0; top: 0; }
+.dev.on .plug { visibility: hidden; }
+.dev.on { box-shadow: 0 0 16px -4px var(--dc); }
+@keyframes plugHint { 50% { box-shadow: 0 0 14px var(--dc); } }
+
+/* ---------- уровень 1: карточка, фишки, шум ---------- */
+.l1-dec { width: 100%; max-width: 640px; display: flex; flex-direction: column; gap: 14px; }
+.card { background: var(--bg-card); border: 2px solid var(--lvl); padding: 12px; transition: box-shadow .2s, border-color .2s; }
+.card.done { border-color: var(--green); box-shadow: 0 0 26px -4px var(--green); }
+.card-h { display: flex; justify-content: space-between; gap: 10px; font-size: 9px; color: var(--text-main); margin-bottom: 10px; }
+.card-h b { color: var(--lvl); font-weight: normal; }
+.card-of { color: var(--text-dim); }
+.slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.slot {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 10px 6px; min-height: 76px; min-width: 0;
+  background: var(--bg-dark); border: 2px dashed var(--border-glow); transition: border-color .15s, box-shadow .15s;
+}
+.slot-name { font-size: 8px; color: var(--text-dim); display: flex; align-items: center; gap: 6px; }
+.slot-name .pxi { width: 18px; height: 18px; color: var(--text-main); flex: none; }
+.slot-val { font-size: 10px; color: var(--text-bright); min-height: 16px; display: flex; gap: 6px; align-items: center; }
+.slot-val i, .chip i { display: inline-block; width: 10px; height: 10px; border: 1px solid #000; flex: none; }
+.slot.filled { border-style: solid; border-color: var(--green); }
+.slot.filled .slot-val { animation: pop .3s steps(3); }
+.l1-dec.armed .slot:not(.busy), .slot.over { border-style: solid; border-color: var(--cyan); box-shadow: 0 0 16px -4px var(--cyan); }
+.dec-bottom { display: flex; gap: 12px; align-items: stretch; }
+.tray {
+  flex: 1; min-width: 0; min-height: 96px; display: flex; flex-wrap: wrap; gap: 8px; align-content: center; justify-content: center;
+  padding: 10px; border: 2px solid var(--border-blue); background: rgba(13,22,38,.7);
+}
+.bin { flex: 0 0 116px; border-color: var(--border-glow); }
+.bin .slot-name { flex-direction: column; gap: 8px; font-size: 9px; color: var(--text-main); }
+.bin .pxi { width: 30px; height: 30px; }
+.bin.gulp { animation: gulp .3s steps(3); }
+@keyframes gulp { 50% { transform: scale(.92); } }
+.chip {
+  font-size: 10px; color: var(--text-bright); background: var(--bg-card2); border: 2px solid var(--border-glow);
+  padding: 9px 10px; display: inline-flex; gap: 6px; align-items: center; cursor: grab; touch-action: none; transition: border-color .15s;
+}
+.chip:hover { border-color: var(--cyan); }
+.chip.drop-in { animation: dropIn .35s steps(5) both; }
+.chip.shake { animation: shake .35s; border-color: var(--pink); }
+.chip.wait { opacity: .6; }
+@keyframes dropIn { from { opacity: 0; transform: translateY(-16px); } }
+.l1-final { padding: 12px; display: flex; justify-content: center; }
+
+/* «каша» чисел и пиксели, улетающие в купол */
+.garb { position: fixed; z-index: 650; pointer-events: none; font-size: 10px; text-shadow: 2px 2px 0 #000; }
+.px-dot { position: fixed; z-index: 650; pointer-events: none; width: 5px; height: 5px; }
+
+/* ---------- таблица данных ---------- */
+.dt-wrap { overflow-x: auto; }
+.dt tr.new td { animation: rowIn .7s steps(7); }
+.dt .flash { animation: colFlash .5s steps(1) 5; color: var(--yellow); }
+/* ============================================================
+   ТАБЛИЦА ДАННЫХ: объект (плитка с картинкой) | ПРИЗНАКИ | МЕТКА
+   ============================================================ */
+.dtable { flex: 0 0 420px; min-width: 0; background: var(--bg-card); border: 2px solid var(--border-glow); padding: 12px 14px; margin-top: 30px; }
+.dt-title { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 9px; color: var(--cyan); margin-bottom: 12px; }
+.dt-count { color: var(--text-dim); font-size: 8px; }
+/* кнопка «ТАБЛИЦА» и «закрыть» нужны только на телефоне (mobile.css) */
+.dt-btn, .dt-close { display: none; }
+.dt { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 8px; }
+.dt th { color: var(--text-dim); font-weight: normal; padding: 5px 4px; text-align: center; white-space: nowrap; vertical-align: bottom; line-height: 1.4; }
+.dt .th-group { color: var(--cyan); letter-spacing: 2px; padding-bottom: 6px; border-bottom: 1px dashed rgba(0,229,255,.45); vertical-align: middle; }
+.dt thead tr:last-child th, .dt .th-obj, .dt .th-label { border-bottom: 2px solid var(--border-blue); }
+.dt .th-label { color: var(--yellow); }
+.dt td { padding: 8px 4px; border-bottom: 1px solid rgba(26,58,107,.5); color: var(--text-main); white-space: nowrap; text-align: center; vertical-align: middle; }
+/* метка — отдельная колонка ответа: жёлтая полоса слева и лёгкий фон */
+.dt .c-label, .dt .th-label { background: rgba(245,216,0,.045); border-left: 2px solid rgba(245,216,0,.35); }
+.dt .c-obj, .dt .th-obj { width: 52px; }
+/* все строки сразу высотой с плитку — таблица не растёт, когда строки заполняются */
+.dt tbody tr { height: 54px; }
+
+/* плитка объекта: экранчик как у сканера, номер строки — бейдж в углу */
+.dt-tile { position: relative; display: inline-flex; align-items: center; justify-content: center; width: calc(var(--art16, 32px) + 4px); height: calc(var(--art16, 32px) + 4px); background: #0b1730; border: 2px solid var(--border-glow); vertical-align: middle; }
+.dt-tile img { width: var(--art16, 32px); height: var(--art16, 32px); display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+.dt-tile.empty { background: none; border: 2px dashed var(--border-blue); }
+.dt-num { position: absolute; top: -6px; left: -7px; min-width: 13px; padding: 2px 3px; font-size: 6px; font-weight: normal; line-height: 1; color: var(--bg-dark); background: var(--cyan); }
+.dt-tile.empty .dt-num { color: var(--text-dim); background: var(--bg-card2); border: 1px solid var(--border-blue); }
+.dt-none { color: var(--border-blue); }
+.dt-sw { display: inline-block; width: 8px; height: 8px; margin-right: 5px; vertical-align: -1px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.35); }
+.dt-tag { display: inline-block; padding: 4px 6px; color: var(--yellow); border: 2px solid var(--yellow); background: rgba(245,216,0,.1); line-height: 1; }
+.dt-tag.q { color: var(--text-dim); border: 2px dashed var(--text-dim); background: none; }
+.dt tr.match td { background: rgba(57,255,20,.16); color: var(--green); }
+.dt tr.match .dt-tile { border-color: var(--green); }
+/* таблица появляется плавно: рамка проявляется, строки въезжают по очереди */
+.dtable.dt-in { animation: dtIn .6s ease-out both; }
+.dtable.dt-in tbody tr { animation: dtRow .45s ease-out both; }
+.dtable.dt-in tbody tr:nth-child(1) { animation-delay: .25s; }
+.dtable.dt-in tbody tr:nth-child(2) { animation-delay: .33s; }
+.dtable.dt-in tbody tr:nth-child(3) { animation-delay: .41s; }
+.dtable.dt-in tbody tr:nth-child(4) { animation-delay: .49s; }
+.dtable.dt-in tbody tr:nth-child(n+5) { animation-delay: .57s; }
+@keyframes dtIn { from { opacity: 0; transform: translateY(12px); box-shadow: none; } to { opacity: 1; transform: none; } }
+@keyframes dtRow { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+@keyframes rowIn { 0% { background: rgba(57,255,20,.35); color: var(--green); } 100% { background: transparent; } }
+@keyframes colFlash { 50% { color: transparent; } }
+
+/* ============================================================
+   ПАСПОРТ НАВЫКОВ И «ПАМЯТЬ НУЛИКА»
+   ============================================================ */
+#s-passport { justify-content: flex-start; padding: 60px 20px 40px; }
+.passport-box { align-items: stretch; }
+.passport-box .btn-prim { align-self: center; }
+.pass-note { font-size: 8px; color: var(--text-dim); line-height: 1.9; }
+.passport { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; width: 100%; }
+.skill {
+  --c: var(--cyan);
+  min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px;
+  background: var(--bg-dark); border: 2px solid var(--border-blue); color: var(--text-dim); transition: box-shadow .15s, background .15s;
+}
+.skill:disabled { cursor: default; opacity: .6; }
+.sk-num { font-size: 11px; }
+.sk-name { font-size: 6px; line-height: 1.7; text-align: center; }
+.skill.got { border-color: var(--c); color: var(--c); }
+.skill.got .sk-name { color: var(--text-main); }
+.skill.got:hover, .skill.on { background: var(--bg-card2); box-shadow: 0 0 16px -4px var(--c); }
+.skill.fresh { animation: fresh .4s steps(1) 6; }
+@keyframes fresh { 50% { background: var(--c); color: var(--bg-dark); } }
+.passport--mini { max-width: 420px; gap: 6px; }
+.passport--mini .skill { padding: 6px 2px; }
+.passport--mini .sk-name { display: none; }
+
+.memory { width: 100%; text-align: left; background: var(--bg-dark); border: 2px solid var(--purple); padding: 14px 16px; }
+.mem-h { font-size: 8px; color: var(--purple); }
+.mem-title { font-size: 11px; color: var(--text-bright); margin: 8px 0 12px; line-height: 1.7; }
+.mem-list { list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 8px; line-height: 2; color: var(--text-main); }
+.mem-list li { padding-left: 16px; position: relative; }
+.mem-list li::before { content: '>'; position: absolute; left: 0; color: var(--purple); }
+.mem-list b { color: var(--cyan); font-weight: normal; }
+.mem-empty { font-size: 8px; color: var(--text-dim); margin-top: 8px; line-height: 1.9; }
+.result-skill { font-size: 9px; color: var(--text-main); line-height: 1.9; }
+.result-skill b { font-weight: normal; }
+.result-streak { font-size: 9px; color: var(--yellow); line-height: 1.9; }
+.result-streak:empty { display: none; }
+
+/* ============================================================
+   РОБОТ НУЛИК — холст в целый масштаб без сглаживания + облачко
+   ============================================================ */
+.zero { position: relative; flex: none; line-height: 0; }
+.zero-cv { display: block; filter: drop-shadow(0 0 14px rgba(42,95,191,.35)); image-rendering: pixelated; image-rendering: crisp-edges; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+
+.zero-bubble {
+  position: absolute; left: 50%; bottom: calc(100% - 4px); z-index: 5;
+  width: max-content; max-width: 260px; padding: 10px 12px;
+  font-size: 10px; line-height: 1.6; color: var(--text-bright); text-align: center; letter-spacing: 1px;
+  background: var(--bg-card); border: 2px solid var(--cyan); box-shadow: 0 0 18px -4px rgba(0,229,255,.55);
+  transform: translate(-50%, 4px); opacity: 0; pointer-events: none;
+  /* только проявление: сдвиг от края экрана (--bx) не анимируется, облачко не «едет» */
+  transition: opacity .15s steps(2);
+}
+.zero-bubble.show { opacity: 1; transform: translate(-50%, 0); }
+/* реплику можно листать кликом */
+.zero-bubble.show { pointer-events: auto; cursor: pointer; }
+.zb-next { position: absolute; right: 4px; bottom: 4px; width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 4px solid var(--cyan); animation: zbNext .8s steps(1) infinite; }
+@keyframes zbNext { 50% { opacity: 0; } }
+.zero-bubble:empty { visibility: hidden; }
+.zb-rest { visibility: hidden; }
+/* пиксельный хвостик облачка: две ступеньки */
+.zero-bubble::before, .zero-bubble::after { content: ''; position: absolute; left: 50%; top: 100%; background: var(--cyan); }
+.zero-bubble::before { width: 8px; height: 4px; margin-left: -4px; }
+.zero-bubble::after  { width: 4px; height: 4px; margin-left: -2px; top: calc(100% + 4px); }
+/* облачко на уровне: место под него заложено в отступе сцены (до 3 строк),
+   по горизонтали robot.js сдвигает его в пределы экрана (--bx), хвостик остаётся над роботом */
+.zero--level .zero-bubble { max-width: min(340px, calc(100vw - 20px)); transform: translate(calc(-50% + var(--bx, 0px)), 4px); }
+.zero--level .zero-bubble.show { transform: translate(calc(-50% + var(--bx, 0px)), 0); }
+.zero--level .zero-bubble::before, .zero--level .zero-bubble::after { left: calc(50% - var(--bx, 0px)); }
+
+/* меню: телефон — робот над заголовком, облачко справа от него */
+.menu-titles { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.zero--menu .zero-bubble { left: 86%; bottom: auto; top: 10%; transform: translate(0, 4px); max-width: 130px; font-size: 8px; padding: 8px 10px; }
+.zero--menu .zero-bubble.show { transform: none; }
+.zero--menu .zero-bubble::before { left: -6px; top: 10px; width: 4px; height: 8px; margin: 0; }
+.zero--menu .zero-bubble::after  { left: -10px; top: 12px; width: 4px; height: 4px; margin: 0; }
+
+/* всплывашки */
+#toasts { position: fixed; top: 90px; left: 50%; transform: translateX(-50%); z-index: 700; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+.toast { font-family: var(--font-pixel); font-size: 10px; line-height: 1.8; padding: 10px 14px; max-width: min(560px, calc(100vw - 24px)); text-align: center; background: rgba(8,12,20,.94); border: 2px solid var(--green); color: var(--green); animation: toastIn .25s ease, toastOut .4s ease 2.6s forwards; }
+.toast.bad { border-color: var(--pink); color: var(--pink); }
+@keyframes toastIn { from { transform: translateY(-10px); opacity: 0; } }
+@keyframes toastOut { to { transform: translateY(-10px); opacity: 0; } }
+
+/* пиксельные частицы (конфетти при прохождении) */
+.px-particle { position: fixed; z-index: 600; pointer-events: none; width: 6px; height: 6px; animation: px-fly .9s steps(9) both; }
+@keyframes px-fly { 0% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)); } }
+
+/* ============================================================
+   ИТОГ УРОВНЯ
+   ============================================================ */
+#s-result { justify-content: center; padding: 50px 20px 40px; }
+.result-box { width: 100%; max-width: 640px; background: var(--bg-card); border: 2px solid var(--border-glow); padding: 28px; display: flex; flex-direction: column; align-items: center; gap: 20px; text-align: center; }
+.result-title { font-size: clamp(14px, 2.4vw, 20px); color: var(--green); line-height: 1.5; }
+.result-sub { font-size: 9px; color: var(--text-dim); line-height: 1.9; }
+.result-sub:empty { display: none; }
+.result-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+/* ============================================================
+   ПК: меню крупнее. Только шире 760px —
+   телефонная вёрстка (mobile.css) остаётся как есть.
+   ============================================================ */
+@media (min-width: 761px) {
+  .back-btn { font-size: 11px; padding: 11px 18px; }
+  .sound-btn { font-size: 10px; padding: 10px 14px; }
+
+  #s-menu { gap: 26px; padding-top: 56px; padding-bottom: 24px; }
+  /* ПК: робот слева от заголовка, облачко над ним */
+  .menu-head { flex-direction: row; gap: 34px; text-align: left; }
+  .menu-titles { align-items: flex-start; gap: 18px; }
+  .zero--menu .zero-bubble { left: 50%; top: auto; bottom: calc(100% - 4px); transform: translate(-50%, 4px); max-width: 220px; font-size: 10px; padding: 10px 12px; }
+  .zero--menu .zero-bubble.show { transform: translate(-50%, 0); }
+  .zero--menu .zero-bubble::before { left: 50%; top: 100%; width: 8px; height: 4px; margin-left: -4px; }
+  .zero--menu .zero-bubble::after  { left: 50%; top: calc(100% + 4px); width: 4px; height: 4px; margin-left: -2px; }
+  .zero-bubble { font-size: 12px; max-width: 320px; }
+  .zero--level .zero-bubble { max-width: min(520px, calc(100vw - 20px)); }
+  .menu-title { font-size: clamp(30px, 4.4vw, 52px); }
+  .menu-subtitle { font-size: 12px; }
+  .level-cards { max-width: 1180px; gap: 20px; }
+  .level-card { padding: 28px 12px 24px; gap: 16px; }
+  .level-card .lc-num { font-size: 28px; }
+  .level-card .lc-name { font-size: 10px; }
+  .level-card .lc-lock { width: 18px; height: 20px; top: 10px; right: 10px; }
+  .menu-actions .btn-sec { font-size: 13px; padding: 18px 32px; }
+  .guest-note { font-size: 10px; }
+
+  #s-howto { padding-top: 76px; }
+  .howto-box { max-width: 1000px; padding: 34px 40px; gap: 24px; }
+  .howto-title { font-size: 18px; }
+  .howto-box .btn-prim { font-size: 13px; padding: 18px 32px; }
+
+  .hud { padding: 14px 24px; }
+  .hud-lbl { font-size: 9px; }
+  .hud-lvname { font-size: 14px; }
+  .btn-esc { font-size: 10px; padding: 10px 14px; }
+  .l1-final .btn-prim { font-size: 13px; padding: 18px 32px; }
+  .task-main { font-size: 13px; }
+  .task-sub { font-size: 10px; }
+  .scan-lbl { font-size: 9px; }
+  .ports-lbl { font-size: 9px; }
+  .port-name, .dev-name { font-size: 10px; }
+  .card-h { font-size: 11px; }
+  .slot-name { font-size: 10px; }
+  .slot-val { font-size: 12px; }
+  .bin .slot-name { font-size: 11px; }
+  .chip { font-size: 12px; padding: 11px 13px; }
+  .dt-title { font-size: 11px; }
+  .dt { font-size: 9px; }
+  .dt th { font-size: 8px; }
+  .dt-num { font-size: 7px; }
+  .pass-note { font-size: 10px; }
+  .sk-num { font-size: 14px; }
+  .sk-name { font-size: 8px; }
+  .mem-h { font-size: 10px; }
+  .mem-title { font-size: 14px; }
+  .mem-list, .mem-empty { font-size: 10px; }
+  .result-skill, .result-streak { font-size: 11px; }
+  #s-passport { padding-top: 76px; }
+
+  .result-box { padding: 36px 40px; gap: 24px; }
+  .result-sub { font-size: 11px; }
+  .result-btns .btn-prim, .result-btns .btn-sec { font-size: 12px; padding: 16px 28px; }
+}
+
+/* ============================================================
+   УРОВЕНЬ: цель и этапы, «что видит НУЛИК», разметка, обучение, проверка
+   ============================================================ */
+.pipe { width: 100%; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 8px 20px; background: rgba(13,22,38,.92); border-bottom: 1px solid var(--border-blue); position: relative; z-index: 3; }
+.pipe-goal { font-size: 8px; color: var(--yellow); letter-spacing: 1px; line-height: 1.7; }
+.pipe-steps { list-style: none; display: flex; gap: 4px; flex-wrap: wrap; }
+.pipe-steps li { font-size: 7px; color: var(--text-dim); padding: 5px 8px; border: 1px solid var(--border-blue); position: relative; }
+.pipe-steps li.done { color: var(--green); border-color: rgba(57,255,20,.4); }
+.pipe-steps li.on { color: var(--bg-dark); background: var(--cyan); border-color: var(--cyan); }
+
+.eye { width: 220px; background: #03111d; border: 2px solid var(--purple); padding: 8px 10px; box-shadow: 0 0 16px -6px var(--purple); }
+.eye-h { font-size: 7px; color: var(--purple); letter-spacing: 1px; margin-bottom: 6px; }
+.eye-body { font-size: 8px; line-height: 1.7; color: var(--text-main); height: 84px; overflow: hidden; }
+.eye-off { color: var(--text-dim); text-align: center; padding-top: 18px; }
+.eye-raw { color: var(--green); opacity: .8; word-break: break-all; }
+.eye-row { display: flex; justify-content: space-between; gap: 8px; }
+.eye-row span { color: var(--text-dim); }
+.eye-row b { font-weight: normal; color: var(--cyan); white-space: nowrap; }
+.eye-row b.nil { color: var(--border-glow); }
+.eye-label { border-top: 1px dashed var(--border-blue); margin-top: 3px; padding-top: 3px; }
+.eye-label b { color: var(--yellow); }
+.eye-note { font-size: 6px; color: var(--text-dim); margin-top: 4px; }
+
+.labeler { background: var(--bg-card); border: 2px solid var(--yellow); padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+.lab-q { font-size: 8px; line-height: 1.9; color: var(--text-main); }
+.lab-q b { color: var(--yellow); font-weight: normal; }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.opt { font-size: 9px; color: var(--text-main); background: var(--bg-card2); border: 2px solid var(--border-glow); padding: 10px 12px; transition: border-color .15s, color .15s; }
+.opt:hover:not(:disabled) { border-color: var(--cyan); color: var(--cyan); }
+.opt:disabled { opacity: .45; cursor: default; }
+.opt.right { opacity: 1; border-color: var(--green); color: var(--green); }
+.opt.chosen { opacity: 1; border-color: var(--yellow); color: var(--yellow); }
+.opt--other { border-style: dashed; }
+.opt.shake { animation: shake .35s; border-color: var(--pink); }
+
+.train { width: 100%; max-width: 520px; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 10px 0; }
+.train-bar { width: 100%; height: 18px; border: 2px solid var(--purple); background: var(--bg-dark); padding: 2px; }
+.train-bar i { display: block; height: 100%; width: 0; background: repeating-linear-gradient(90deg, var(--purple) 0 8px, #7a3cc0 8px 12px); transition: width .4s steps(4); }
+.train-pct { font-size: 10px; color: var(--purple); }
+
+.exam { width: 100%; max-width: 640px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.ex-res { min-height: 230px; width: 100%; background: var(--bg-card); border: 2px solid var(--border-glow); padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; font-size: 9px; line-height: 1.8; }
+.ex-line b { font-weight: normal; color: var(--text-bright); }
+.ex-line b.ok { color: var(--green); }
+.ex-line b.bad { color: var(--pink); }
+.ex-wait { margin: auto 0; font-size: 8px; line-height: 2; color: var(--text-dim); text-align: center; }
+.ex-act { min-width: 330px; }
+.ex-act:disabled { cursor: wait; }
+.ex-near { color: var(--text-dim); border-bottom: 1px dashed var(--border-blue); padding-bottom: 6px; margin-bottom: 2px; }
+.ex-near b { color: var(--green) !important; }
+.ex-lesson { margin-top: 6px; font-size: 8px; line-height: 2; color: var(--text-main); border-top: 1px dashed var(--border-blue); padding-top: 8px; }
+
+.dt td.pop { animation: pop .3s steps(3); color: var(--yellow); }
+.dt tr.learn td { background: rgba(178,75,255,.25); }
+.dt tr.probe td { background: rgba(0,229,255,.15); }
+
+@media (min-width: 761px) {
+  .pipe { padding: 10px 24px; }
+  .pipe-goal { font-size: 10px; }
+  .pipe-steps li { font-size: 9px; padding: 6px 10px; }
+  .eye { width: 250px; }
+  .eye-h { font-size: 9px; }
+  .eye-body { font-size: 10px; height: 104px; }
+  .ex-res { min-height: 232px; }
+  .ex-wait { font-size: 10px; }
+  .eye-note { font-size: 8px; }
+  .lab-q { font-size: 10px; }
+  .opt { font-size: 11px; padding: 12px 14px; }
+  .ex-res { font-size: 11px; }
+  .ex-lesson { font-size: 10px; }
+  .train-pct { font-size: 12px; }
+
+  /* ВЁРСТКА НЕ ПРЫГАЕТ (ПК): место под таблицу занято с начала уровня —
+     появляется она на своём месте, ничего не сдвигая */
+  .stage .dtable.hidden { display: block !important; visibility: hidden; }
+  /* у задания постоянная высота: короткая подсказка не поднимает рабочую зону */
+  .task { min-height: 68px; justify-content: flex-start; }
+  /* полоса прокрутки не мигает, когда строка «подпрыгивает» анимацией */
+  .dt-wrap { overflow: clip; overflow-clip-margin: 10px; }
+  /* проверка: варианты в один ряд — этап ниже, весь уровень крупнее */
+  .exam { max-width: 720px; gap: 10px; }
+  .exam .opts { flex-wrap: nowrap; gap: 6px; }
+  .exam .opt { font-size: 10px; padding: 12px 10px; }
+}
+
+/* узкий ПК / планшет: таблице рядом с полем тесно — она уходит под поле, как на телефоне.
+   От 960px сцена остаётся в две колонки и уменьшается целиком (fitStage в game.js) */
+@media (min-width: 761px) and (max-width: 959px) {
+  .stage { flex-direction: column; align-items: center; }
+  .st-main { width: 100%; }
+  .dtable { flex: none; width: 100%; max-width: 520px; margin-top: 0; }
+}

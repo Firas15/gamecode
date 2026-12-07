@@ -17,6 +17,8 @@
  *   gamecode:lb:v3:{game}   — лидерборд по игре    TTL: 5 мин
  *   gamecode:user:{id}      — профиль пользователя TTL: 10 мин
  *   gamecode:user:nick:{lc} — поиск по нику        TTL: 10 мин
+ *   gamecode:aizero:progress:{id} — прогресс AI ZERO TTL: 10 мин (includes/aizero.php)
+ *   gamecode:rl:aizero:*    — лимит запросов AI ZERO TTL: 1 мин
  */
 
 declare(strict_types=1);

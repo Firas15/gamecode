@@ -1,0 +1,173 @@
+/* ============================================================
+   AI ZERO — планшеты и телефоны
+   ============================================================ */
+
+@media (max-width: 900px) {
+  .level-cards { grid-template-columns: repeat(3, 1fr); }
+}
+
+@media (max-width: 760px) {
+  body { font-size: 9px; }
+  .back-btn { top: 10px; left: 8px; font-size: 7px; padding: 8px 10px; }
+  .sound-btn { top: 10px; right: 8px; font-size: 7px; padding: 8px; }
+
+  #s-menu { padding: 60px 14px 30px; gap: 20px; }
+  /* 10 уровней — две колонки по пять */
+  .level-cards { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .level-card { padding: 14px 8px 12px; gap: 8px; }
+  .level-card .lc-num { font-size: 16px; }
+  .level-card .lc-name { font-size: 7px; }
+  .level-card:hover { transform: none; }
+
+  #s-howto { padding: 52px 12px 30px; }
+  .howto-box { padding: 18px 14px; gap: 16px; }
+
+  .hud { padding: 8px 10px; gap: 8px; }
+  .hud-lvname { font-size: 9px; letter-spacing: 1px; }
+  .hud-lbl { font-size: 6px; }
+  .btn-esc { font-size: 7px; padding: 8px; min-height: 32px; }
+  /* сцена уровня: всё в одну колонку, таблица — под полем */
+  .stage { flex-direction: column; align-items: center; gap: 14px; padding: 80px 8px 16px; }
+  /* облачко целиком над роботом: не наезжает на подпись «ЧТО ВИДИШЬ ТЫ» справа */
+  .zero--level .zero-bubble { bottom: calc(100% + 6px); }
+  .dtable { flex: none; width: 100%; max-width: 520px; margin-top: 0; padding: 10px; }
+  .task-main { font-size: 9px; }
+  .task-sub { font-size: 7px; }
+  .l1-wire { gap: 58px; }
+  .ports { padding: 8px 8px 10px; }
+  .ports-row, .devices { gap: 6px; }
+  .port { padding: 8px 3px 6px; }
+  .port-name, .dev-name { font-size: 7px; }
+  .dev { padding: 16px 3px 8px; }
+  .dev .pxi { width: 30px; height: 30px; }
+  .card { padding: 10px 8px; }
+  .card-h { font-size: 8px; }
+  .slots { gap: 6px; }
+  .slot { min-height: 66px; padding: 8px 3px; }
+  .slot-name { font-size: 7px; gap: 4px; }
+  .slot-name .pxi { width: 14px; height: 14px; }
+  .slot-val { font-size: 8px; }
+  .dec-bottom { gap: 8px; }
+  .tray { padding: 8px 6px; gap: 6px; min-height: 84px; }
+  .bin { flex-basis: 78px; }
+  .chip { font-size: 9px; padding: 9px 8px; }
+  .dt { font-size: 7px; }
+  .dt td, .dt th { padding: 6px 3px; }
+  #s-passport { padding: 52px 12px 30px; }
+  .passport { grid-template-columns: 1fr 1fr; }
+  .passport--mini { grid-template-columns: repeat(5, 1fr); }
+  .sk-name { font-size: 7px; }
+  .memory { padding: 12px 10px; }
+  .menu-head { gap: 10px; }
+
+  #toasts { top: 70px; }
+  .toast { font-size: 8px; }
+
+  #s-result { padding: 46px 10px 30px; }
+  .result-box { padding: 20px 14px; }
+  .result-btns .btn-prim, .result-btns .btn-sec { flex: 1 1 100%; }
+}
+
+/* Узкий телефон */
+@media (max-width: 380px) {
+  .level-card .lc-name { font-size: 6px; }
+}
+
+/* Телефон боком: ужимаем вертикаль */
+@media (max-height: 500px) and (orientation: landscape) {
+  .level-cards { grid-template-columns: repeat(5, 1fr); }
+  .hud { padding: 6px 10px; }
+}
+
+/* цель, этапы и «что видит НУЛИК» на телефоне */
+@media (max-width: 760px) {
+  .pipe { padding: 6px 10px; gap: 6px; }
+  .pipe-goal { font-size: 6px; }
+  .pipe-steps { gap: 3px; }
+  .pipe-steps li { font-size: 6px; padding: 4px 5px; }
+  /* телефон: робот слева, справа сканер и «что видит НУЛИК» */
+  .st-top { grid-template-columns: auto auto; grid-template-areas: 'zero scan' 'zero eye'; justify-content: center; align-items: center; gap: 8px 10px; }
+  .st-top > .scan { justify-self: center; align-self: end; margin: 0; }
+  .st-top > .eye { justify-self: center; align-self: start; margin: 0; }
+  .eye { width: 160px; padding: 6px 7px; }
+  .eye-h { font-size: 6px; }
+  .eye-body { font-size: 7px; height: 74px; }
+  .ex-res { min-height: 260px; }
+  .ex-act { min-width: 0; width: 100%; }
+  .ex-wait { font-size: 7px; }
+  .eye-note { font-size: 5px; }
+  .lab-q { font-size: 7px; }
+  .opt { font-size: 8px; padding: 9px 9px; }
+  .ex-res { font-size: 8px; padding: 10px; }
+  .ex-lesson { font-size: 7px; }
+  /* вёрстка не прыгает: таблица под рабочей зоной, поэтому высоты над ней постоянные —
+     у задания под самую длинную подсказку, у раскладки — под её высокий вид (разметку) */
+  .task { min-height: 62px; justify-content: flex-start; }
+  .l1-dec { min-height: 238px; }
+}
+
+/* ============================================================
+   ТЕЛЕФОН БЕЗ ПРОКРУТКИ: меню и любой этап уровня — в один экран.
+   Что не влезло бы, game.js (fitStage, applyUi) чуть уменьшает zoom.
+   ============================================================ */
+@media (max-width: 760px) {
+  /* меню: робот рядом с заголовком, карточки и кнопки компактнее */
+  #s-menu { padding: 46px 12px 14px; gap: 12px; }
+  .menu-head { flex-direction: row; gap: 14px; text-align: left; }
+  .menu-titles { align-items: flex-start; gap: 10px; }
+  .menu-title { font-size: 22px; letter-spacing: 3px; }
+  .menu-subtitle { font-size: 7px; line-height: 1.8; letter-spacing: 1px; }
+  .level-cards { gap: 8px; }
+  .level-card { padding: 8px 6px 7px; gap: 6px; }
+  .level-card .lc-num { font-size: 14px; }
+  .level-card .lc-lock { width: 10px; height: 12px; top: 6px; right: 6px; }
+  .guest-note { font-size: 7px; line-height: 1.8; padding: 8px 10px; }
+  /* две кнопки поровну, длинная надпись переносится ровно, строки не слипаются */
+  .menu-actions { width: 100%; gap: 8px; }
+  .menu-actions .btn-sec { flex: 1 1 0; min-width: 0; font-size: 8px; letter-spacing: 0; line-height: 1.7; padding: 11px 4px; }
+
+  /* шапка уровня: кнопка «ТАБЛИЦА» между названием и меню */
+  .hud { padding: 6px 8px; gap: 6px; }
+  .hud-lv { gap: 4px; flex: 1; }
+  .dt-btn { display: inline-block; flex: none; font-size: 7px; color: var(--cyan); background: none; border: 1px solid var(--cyan); padding: 8px 7px; min-height: 32px; }
+  .dt-btn b { font-weight: normal; color: var(--text-main); }
+  .dt-btn.ping { animation: dtPing .9s steps(2) 2; }
+  @keyframes dtPing { 50% { background: var(--cyan); color: var(--bg-dark); } }
+  .pipe { padding: 5px 8px; gap: 5px; }
+  .pipe-goal { line-height: 1.6; }
+  .pipe-steps li { padding: 4px 4px; }
+
+  /* сцена: место под облачко сверху (до 3 строк), робот ×1.5, справа сканер и «что видит НУЛИК» */
+  .stage { padding: 72px 8px 8px; gap: 8px; }
+  .st-main { gap: 6px; width: 100%; }   /* колонка не сужается под короткий текст задания */
+  .zero-bubble { font-size: 8px; }
+  .zero--level .zero-bubble { padding: 7px 9px; line-height: 1.6; }
+  .st-top { gap: 6px 10px; }
+  .scan-lbl { font-size: 6px; }
+  .eye { width: 168px; }
+  .eye-body { height: 68px; }
+  .task { min-height: 62px; gap: 4px; }
+  .l1-wire { gap: 46px; }
+
+  /* таблица данных — панель снизу; открывается кнопкой «ТАБЛИЦА», закрывается касанием */
+  .dtable {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+    width: auto; max-width: none; max-height: 82%; overflow: auto; margin: 0; padding: 12px 10px 16px;
+    border-width: 2px 0 0; box-shadow: 0 -12px 30px rgba(0,0,0,.65);
+    transform: translateY(105%); transition: transform .35s ease-out;
+  }
+  .dtable.open { transform: none; }
+  .dtable.dt-in { animation: none; }
+  .dt-title { flex-wrap: wrap; }
+  .dt-close { display: inline; color: var(--cyan); font-size: 7px; margin-left: auto; }
+
+  /* проверка: разбор появляется на месте вариантов — высота этапа не меняется */
+  .exam { display: grid; grid-template-rows: 196px auto; gap: 8px; justify-items: stretch; }
+  .exam .ex-act { grid-row: 2; }
+  .exam .opts, .exam .ex-res { grid-row: 1; grid-column: 1; }
+  .exam .opts { align-self: start; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .exam .opt { padding: 9px 4px; }
+  .ex-res { min-height: 0; height: 100%; overflow: hidden; padding: 8px 9px; gap: 4px; line-height: 1.7; position: relative; z-index: 1; background: var(--bg-dark); }
+  .ex-res:has(.ex-wait) { height: auto; align-self: end; background: none; border: 0; padding: 0; }
+  .ex-lesson { line-height: 1.8; margin-top: 2px; padding-top: 5px; }
+}

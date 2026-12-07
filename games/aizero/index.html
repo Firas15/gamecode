@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ru" data-game-id="aizero">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+  <title>AI ZERO — Game Code</title>
+  <script>
+    (function () {
+      const api = '../../api/version.php';
+      const url = new URL(window.location.href);
+      const current = url.searchParams.get('cv') || '0';
+      window.__assetVersion = current;
+      window.__assetUrl = function (path) {
+        return path + (path.indexOf('?') >= 0 ? '&' : '?') + 'v=' + encodeURIComponent(current);
+      };
+      fetch(api, { cache: 'no-store' })
+        .then(r => r.ok ? r.json() : null)
+        .then(data => {
+          if (!data || !data.version || data.version === current) return;
+          url.searchParams.set('cv', data.version);
+          window.location.replace(url.toString());
+        })
+        .catch(() => {});
+    })();
+  </script>
+  <script>
+    document.write('<link rel="icon" href="' + window.__assetUrl('../../img/ICON.PNG') + '" type="image/png">');
+    document.write('<link rel="stylesheet" href="' + window.__assetUrl('css/style.css') + '">');
+    document.write('<link rel="stylesheet" href="' + window.__assetUrl('css/mobile.css') + '">');
+  </script>
+</head>
+<body>
+
+<canvas id="stars-canvas"></canvas>
+<button class="sound-btn pixel-text" id="btn-sound" type="button" title="Звук">ЗВУК: ВКЛ</button>
+
+<!-- ======================= МЕНЮ ======================= -->
+<div id="s-menu" class="screen active">
+  <a href="../../index.html" class="back-btn">&lt; НА ГЛАВНУЮ</a>
+
+  <div class="menu-head">
+    <div class="zero zero--menu">
+      <canvas class="zero-cv" id="zero-menu" aria-label="Робот НУЛИК"></canvas>
+      <div class="zero-bubble pixel-text" id="zero-menu-bubble"></div>
+    </div>
+    <div class="menu-titles">
+      <h1 class="menu-title pixel-text">AI <span class="accent">ZERO</span></h1>
+      <p class="menu-subtitle pixel-text">Научи робота НУЛИКА понимать данные</p>
+    </div>
+  </div>
+
+  <div class="level-cards" id="level-cards"></div>
+
+  <p class="guest-note pixel-text hidden" id="guest-note">
+    Ты играешь как гость: прогресс сохранится только до закрытия браузера.
+    <a href="../../pages/login.php?redirect=../games/aizero/index.html">Войди</a>, и пройденные уровни перейдут в аккаунт.
+  </p>
+
+  <div class="menu-actions">
+    <button class="btn-sec pixel-text" id="btn-passport" type="button">[ ПАСПОРТ НАВЫКОВ ]</button>
+    <button class="btn-sec pixel-text" id="btn-howto" type="button">[ КАК ИГРАТЬ ]</button>
+  </div>
+</div>
+
+<!-- ======================= КАК ИГРАТЬ ======================= -->
+<!-- Текст и анимацию добавим, когда будут готовы уровни -->
+<div id="s-howto" class="screen">
+  <div class="howto-box">
+    <h2 class="howto-title pixel-text">// КАК ИГРАТЬ</h2>
+    <button class="btn-prim pixel-text" id="btn-howto-back" type="button">[ ПОНЯТНО ]</button>
+  </div>
+</div>
+
+<!-- ======================= ПАСПОРТ НАВЫКОВ ======================= -->
+<!-- Навык за каждый пройденный уровень; по нажатию — «Память НУЛИКА» -->
+<div id="s-passport" class="screen">
+  <div class="howto-box passport-box">
+    <h2 class="howto-title pixel-text">// ПАСПОРТ НАВЫКОВ НУЛИКА</h2>
+    <p class="pass-note pixel-text">Нажми на навык, чтобы вспомнить, чему научился НУЛИК.</p>
+    <div class="passport" id="passport"></div>
+    <div class="memory hidden" id="p-memory"></div>
+    <button class="btn-prim pixel-text" id="btn-pass-back" type="button">[ НАЗАД ]</button>
+  </div>
+</div>
+
+<!-- ======================= УРОВЕНЬ ======================= -->
+<div id="s-game" class="screen">
+  <div class="hud">
+    <div class="hud-lv">
+      <span class="hud-lbl pixel-text" id="h-lnum">УРОВЕНЬ 1/10</span>
+      <span class="hud-lvname pixel-text" id="h-lname"></span>
+    </div>
+    <!-- телефон: таблица данных — панель снизу по этой кнопке -->
+    <button class="dt-btn pixel-text hidden" id="btn-table" type="button">ТАБЛИЦА <b id="dt-btn-n"></b></button>
+    <button class="btn-esc pixel-text" id="btn-esc" type="button">[ МЕНЮ ]</button>
+  </div>
+  <!-- цель уровня и этапы: путь данных от датчиков до модели -->
+  <div class="pipe hidden" id="pipe">
+    <div class="pipe-goal pixel-text" id="pipe-goal"></div>
+    <ol class="pipe-steps pixel-text" id="pipe-steps"></ol>
+  </div>
+
+  <div class="field" id="field">
+    <!-- Сцена уровня: робот и сканер, задание, рабочая зона (её заполняет
+         модуль уровня, js/levelN.js) и таблица данных -->
+    <div class="stage" id="stage">
+      <div class="st-main">
+        <div class="st-top">
+          <div class="zero zero--level">
+            <canvas class="zero-cv" id="zero-level" aria-label="Робот НУЛИК"></canvas>
+            <div class="zero-bubble pixel-text" id="zero-level-bubble"></div>
+          </div>
+          <div class="scan hidden" id="scan">
+            <span class="scan-lbl pixel-text">ЧТО ВИДИШЬ ТЫ</span>
+            <canvas class="scan-cv" id="scan-cv" aria-label="Сканер"></canvas>
+          </div>
+          <!-- что приходит в модель: только числа, без картинки -->
+          <div class="eye hidden" id="eye">
+            <div class="eye-h pixel-text">ЧТО ВИДИТ НУЛИК</div>
+            <div class="eye-body pixel-text" id="eye-body"></div>
+          </div>
+        </div>
+        <div class="task">
+          <div class="task-main pixel-text" id="task-main"></div>
+          <div class="task-sub pixel-text" id="task-sub"></div>
+        </div>
+        <div class="work" id="work"></div>
+      </div>
+      <aside class="dtable hidden" id="dtable">
+        <div class="dt-title pixel-text"><span>// ТАБЛИЦА ДАННЫХ</span><span class="dt-count" id="dt-count"></span><span class="dt-close">[ ЗАКРЫТЬ ]</span></div>
+        <div class="dt-wrap"><table class="dt pixel-text" id="dt"></table></div>
+      </aside>
+    </div>
+  </div>
+</div>
+
+<!-- ======================= ИТОГ УРОВНЯ ======================= -->
+<div id="s-result" class="screen">
+  <div class="result-box">
+    <h2 class="result-title pixel-text" id="r-title">УРОВЕНЬ ПРОЙДЕН</h2>
+    <div class="result-sub pixel-text" id="r-sub"></div>
+    <div class="result-skill pixel-text" id="r-skill"></div>
+    <div class="memory" id="r-memory"></div>
+    <div class="passport passport--mini" id="r-passport"></div>
+    <div class="result-streak pixel-text" id="r-streak"></div>
+    <div class="result-btns">
+      <button class="btn-prim btn-prim--green pixel-text hidden" id="btn-nextlvl" type="button">[ СЛЕДУЮЩИЙ УРОВЕНЬ ]</button>
+      <button class="btn-sec pixel-text" id="btn-menu" type="button">[ МЕНЮ ]</button>
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script>document.write('<script src="' + window.__assetUrl('../../js/wip-guard.js') + '"><\/script>')</script>
+<script>document.write('<script src="' + window.__assetUrl('../../js/leaderboard.js') + '"><\/script>')</script>
+<script>document.write('<script src="' + window.__assetUrl('js/robot.js') + '"><\/script>')</script>
+<script>document.write('<script src="' + window.__assetUrl('js/scanner.js') + '"><\/script>')</script>
+<script>document.write('<script src="' + window.__assetUrl('js/drag.js') + '"><\/script>')</script>
+<script>document.write('<script src="' + window.__assetUrl('js/level1.js') + '"><\/script>')</script>
+<script>document.write('<script src="' + window.__assetUrl('js/game.js') + '"><\/script>')</script>
+</body>
+</html>

@@ -403,7 +403,7 @@ $regDate  = date('d.m.Y', strtotime($user['created_at']));
     <?php endif; ?>
 
     <!-- Статистика -->
-    <div class="content-block cyan-accent" style="animation-delay:0s">
+    <div class="content-block pf-line" style="--pf:var(--cyan);animation-delay:0s">
       <h2 class="block-title cyan">[ СТАТИСТИКА ]</h2>
       <div class="profile-stats">
         <div class="profile-stat">
@@ -483,7 +483,7 @@ $regDate  = date('d.m.Y', strtotime($user['created_at']));
 
     <!-- Очки по играм -->
     <?php if (!empty($bestPerGame)): ?>
-    <div class="content-block yellow-accent" style="animation-delay:0.03s">
+    <div class="content-block pf-line" style="--pf:var(--yellow);animation-delay:0.03s">
       <h2 class="block-title yellow">[ ОЧКИ ПО ИГРАМ ]</h2>
       <div class="profile-game-cards">
         <?php foreach ($gameLabels as $gid => $glabel): ?>
@@ -513,7 +513,7 @@ $regDate  = date('d.m.Y', strtotime($user['created_at']));
     </div>
     <?php endif; ?>
 
-    <div class="content-block green-accent" style="animation-delay:0.05s">
+    <div class="content-block pf-line" style="--pf:var(--green);animation-delay:0.05s">
       <h2 class="block-title green">[ ПРОГРЕСС ПО ОЧКАМ ]</h2>
 
       <?php if ($progressAttempts > 0): ?>
@@ -574,7 +574,7 @@ $regDate  = date('d.m.Y', strtotime($user['created_at']));
     <!-- Последние игры. Только свой профиль: по датам и времени видно,
          когда человек сидел за компьютером, — чужим это знать незачем. -->
     <?php if ($isOwn && !empty($recentAttempts)): ?>
-    <div class="content-block" style="animation-delay:0.08s; border-color:rgba(0,229,255,0.2);">
+    <div class="content-block pf-line" style="--pf:var(--cyan);animation-delay:0.08s">
       <h2 class="block-title cyan">[ ПОСЛЕДНИЕ ИГРЫ ]</h2>
       <div class="profile-history">
         <?php foreach ($recentAttempts as $attempt): ?>
@@ -614,7 +614,7 @@ $regDate  = date('d.m.Y', strtotime($user['created_at']));
 
     <!-- О себе (только чтение если пусто, иначе показываем) -->
     <?php if (!empty($user['bio']) || !empty($user['favorite_lang'])): ?>
-    <div class="content-block" style="animation-delay:0.1s">
+    <div class="content-block pf-line" style="animation-delay:0.1s">
       <h2 class="block-title">[ О СЕБЕ ]</h2>
       <?php if (!empty($user['bio'])): ?>
         <p class="block-text pixel-text profile-bio"><?= nl2br(htmlspecialchars($user['bio'])) ?></p>
@@ -632,7 +632,7 @@ $regDate  = date('d.m.Y', strtotime($user['created_at']));
 
     <?php if ($isOwn): ?>
     <!-- Внешний вид: то, что куплено в магазине -->
-    <div class="content-block yellow-accent" style="animation-delay:0.15s">
+    <div class="content-block pf-line" style="--pf:var(--yellow);animation-delay:0.15s">
       <h2 class="block-title yellow">[ ВНЕШНИЙ ВИД ]</h2>
 
       <div class="gc-wallet">
@@ -702,7 +702,7 @@ $regDate  = date('d.m.Y', strtotime($user['created_at']));
     </div>
 
     <!-- Редактирование профиля -->
-    <div class="content-block accent-border" style="animation-delay:0.2s">
+    <div class="content-block pf-line" style="--pf:var(--accent);animation-delay:0.2s">
       <h2 class="block-title accent">[ РЕДАКТИРОВАТЬ ПРОФИЛЬ ]</h2>
 
       <form method="POST" class="auth-form profile-form">

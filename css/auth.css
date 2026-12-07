@@ -754,3 +754,8 @@
   .gc-flame { animation: none !important; }
   .gc-streak-toast { transition: none; }
 }
+
+/* ── профиль: у блоков нет цветной обводки — только полоска сверху в цвет
+   заголовка (--pf; без него — цвет текста заголовка). Блок «Аккаунт» не трогаем. */
+.content-block.pf-line { border-color: var(--border-blue); }
+.content-block.pf-line::before { background: var(--pf, currentColor); }

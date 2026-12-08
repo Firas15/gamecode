@@ -10,4 +10,5 @@ require_once dirname(__DIR__) . '/includes/site_theme.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
-echo json_encode(['ok' => true, 'theme' => gc_site_theme()]);
+// sponsor — показывать ли плашку спонсора (js/sponsor.js)
+echo json_encode(['ok' => true, 'theme' => gc_site_theme(), 'sponsor' => gc_site_sponsor()]);

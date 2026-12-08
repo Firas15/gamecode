@@ -42,18 +42,18 @@
   <div class="page-hero-inner">
     <p class="breadcrumb"><a href="../../index.html">ГЛАВНАЯ</a> / <a href="../theory.html">ТЕОРИЯ</a> / <a href="../theory.html">C++</a> / ФУНКЦИИ</p>
     <div class="theory-hero-emoji">₊⊹</div>
-    <h1 class="page-title" style="color:var(--cyan)">ФУНКЦИИ</h1>
+    <h1 class="page-title" style="color:var(--blue)">ФУНКЦИИ</h1>
     <p class="page-subtitle pixel-text">Объявление, параметры, return</p>
     <div class="theory-tags">
-      <span class="ttag ttag-cyan">C++</span>
+      <span class="ttag ttag-blue">C++</span>
       <span class="ttag ttag-level">Практик</span>
     </div>
   </div>
 </section>
 <main class="page-content theory-page-content">
 
-  <div class="content-block cyan-accent">
-    <h2 class="block-title cyan">[ ОБЪЯВЛЕНИЕ ФУНКЦИИ ]</h2>
+  <div class="content-block blue-accent">
+    <h2 class="block-title blue">[ ОБЪЯВЛЕНИЕ ФУНКЦИИ ]</h2>
     <p class="section-text">В C++ функцию нужно объявить до её использования. Указываем тип возвращаемого значения, имя и параметры.</p>
     <div class="code-block"><span class="code-header">C++</span><pre><code><span class="code-comment">// тип_возврата имя(параметры)</span>
 <span class="code-var">int</span> <span class="code-func">add</span>(<span class="code-var">int</span> a, <span class="code-var">int</span> b) {{
@@ -71,8 +71,8 @@
     <span class="code-func">return</span> <span class="code-num">0</span>;
 }}</code></pre></div>
   </div>
-  <div class="content-block cyan-accent">
-    <h2 class="block-title cyan">[ ПРОТОТИП ФУНКЦИИ ]</h2>
+  <div class="content-block blue-accent">
+    <h2 class="block-title blue">[ ПРОТОТИП ФУНКЦИИ ]</h2>
     <p class="section-text">Если хочешь написать функцию после <code>main()</code>, объяви её прототип (сигнатуру) в начале файла.</p>
     <div class="code-block"><span class="code-header">C++</span><pre><code><span class="code-comment">#include &lt;iostream&gt;</span>
 <span class="code-func">using namespace</span> std;
@@ -88,8 +88,8 @@
     <span class="code-func">return</span> n * n;
 }}</code></pre></div>
   </div>
-  <div class="content-block cyan-accent">
-    <h2 class="block-title cyan">[ ПАРАМЕТРЫ ПО УМОЛЧАНИЮ ]</h2>
+  <div class="content-block blue-accent">
+    <h2 class="block-title blue">[ ПАРАМЕТРЫ ПО УМОЛЧАНИЮ ]</h2>
     <div class="code-block"><span class="code-header">C++</span><pre><code><span class="code-var">void</span> <span class="code-func">level_up</span>(<span class="code-var">string</span> name, <span class="code-var">int</span> bonus = <span class="code-num">10</span>) {{
     cout &lt;&lt; name &lt;&lt; <span class="code-string">" получает +"</span> &lt;&lt; bonus &lt;&lt; <span class="code-string">" опыта"</span> &lt;&lt; endl;
 }}
@@ -97,10 +97,10 @@
 <span class="code-func">level_up</span>(<span class="code-string">"Mark"</span>);      <span class="code-comment">// Mark получает +10 опыта</span>
 <span class="code-func">level_up</span>(<span class="code-string">"Bob"</span>, <span class="code-num">25</span>);   <span class="code-comment">// Bob получает +25 опыта</span></code></pre></div>
   </div>
-  <div class="content-block cyan-accent">
-    <h2 class="block-title cyan">[ ПОПРОБУЙ САМ ]</h2>
+  <div class="content-block blue-accent">
+    <h2 class="block-title blue">[ ПОПРОБУЙ САМ ]</h2>
     <div class="challenge-box">
-      <div class="challenge-header"><span class="challenge-icon">₊⊹</span><span class="block-title cyan" style="margin:0">ЗАДАНИЕ</span></div>
+      <div class="challenge-header"><span class="challenge-icon">₊⊹</span><span class="block-title blue" style="margin:0">ЗАДАНИЕ</span></div>
       <p class="challenge-text">Напиши функцию <code>max(a, b)</code>, которая возвращает большее из двух чисел. Вызови её три раза: max(3,7), max(10,5), max(4,4).</p>
       <details class="challenge-hint"><summary class="pixel-text">[ ПОКАЗАТЬ РЕШЕНИЕ ]</summary>
         <div class="code-block" style="margin-top:12px"><pre><code><span class="code-var">int</span> <span class="code-func">max</span>(<span class="code-var">int</span> a, <span class="code-var">int</span> b) {{

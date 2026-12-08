@@ -42,15 +42,15 @@
   <div class="page-hero-inner">
     <p class="breadcrumb"><a href="../../index.html">ГЛАВНАЯ</a> / <a href="../theory.html">ТЕОРИЯ</a> / <a href="../theory.html">PYTHON</a> / ФУНКЦИИ</p>
     <div class="theory-hero-emoji">₊⊹</div>
-    <h1 class="page-title" style="color:var(--green)">ФУНКЦИИ</h1>
+    <h1 class="page-title" style="color:var(--yellow)">ФУНКЦИИ</h1>
     <p class="page-subtitle pixel-text">def, параметры и return</p>
-    <div class="theory-tags"><span class="ttag ttag-green">Python</span><span class="ttag ttag-level">Новичок</span></div>
+    <div class="theory-tags"><span class="ttag ttag-yellow">Python</span><span class="ttag ttag-level">Новичок</span></div>
   </div>
 </section>
 <main class="page-content theory-page-content">
 
-  <div class="content-block green-accent">
-    <h2 class="block-title green">[ ЧТО ТАКОЕ ФУНКЦИЯ ]</h2>
+  <div class="content-block yellow-accent">
+    <h2 class="block-title yellow">[ ЧТО ТАКОЕ ФУНКЦИЯ ]</h2>
     <p class="section-text">Функция — это именованный блок кода, который выполняет определённую задачу. Написав функцию один раз, ты можешь вызывать её сколько угодно — это избавляет от повторений.</p>
     <div class="code-block"><span class="code-header">PYTHON</span><pre><code><span class="code-comment"># Объявление функции</span>
 <span class="code-func">def</span> <span class="code-var">greet</span>():
@@ -60,8 +60,8 @@
 <span class="code-var">greet</span>()    <span class="code-comment"># Привет, игрок!</span>
 <span class="code-var">greet</span>()    <span class="code-comment"># Привет, игрок! — снова</span></code></pre></div>
   </div>
-  <div class="content-block green-accent">
-    <h2 class="block-title green">[ ПАРАМЕТРЫ И АРГУМЕНТЫ ]</h2>
+  <div class="content-block yellow-accent">
+    <h2 class="block-title yellow">[ ПАРАМЕТРЫ И АРГУМЕНТЫ ]</h2>
     <p class="section-text">Параметры — переменные, которые функция принимает на вход. Аргументы — конкретные значения, которые ты передаёшь при вызове.</p>
     <div class="code-block"><span class="code-header">PYTHON</span><pre><code><span class="code-func">def</span> <span class="code-var">greet</span>(<span class="code-var">name</span>, <span class="code-var">level</span>):
     <span class="code-func">print</span>(<span class="code-interp">f"Привет, {<span class="code-var">name</span>}! Твой уровень: {<span class="code-var">level</span>}"</span>)
@@ -75,8 +75,8 @@
 
 <span class="code-var">greet</span>(<span class="code-string">"Карл"</span>)         <span class="code-comment"># Привет, Карл! Уровень 1</span></code></pre></div>
   </div>
-  <div class="content-block green-accent">
-    <h2 class="block-title green">[ RETURN — ВОЗВРАТ ЗНАЧЕНИЯ ]</h2>
+  <div class="content-block yellow-accent">
+    <h2 class="block-title yellow">[ RETURN — ВОЗВРАТ ЗНАЧЕНИЯ ]</h2>
     <p class="section-text">Функция может вычислить результат и вернуть его через <code>return</code>, чтобы использовать в других местах программы.</p>
     <div class="code-block"><span class="code-header">PYTHON</span><pre><code><span class="code-func">def</span> <span class="code-var">add</span>(<span class="code-var">a</span>, <span class="code-var">b</span>):
     <span class="code-func">return</span> <span class="code-var">a</span> + <span class="code-var">b</span>
@@ -89,8 +89,8 @@
 
 <span class="code-func">print</span>(<span class="code-var">calc_score</span>(<span class="code-num">8</span>, <span class="code-num">10</span>))  <span class="code-comment"># 80.0</span></code></pre></div>
   </div>
-  <div class="content-block green-accent">
-    <h2 class="block-title green">[ ВСТРОЕННЫЕ ФУНКЦИИ ]</h2>
+  <div class="content-block yellow-accent">
+    <h2 class="block-title yellow">[ ВСТРОЕННЫЕ ФУНКЦИИ ]</h2>
     <p class="section-text">Python поставляется с сотнями готовых функций. Самые частые:</p>
     <div class="ops-grid">
       <div class="op-card"><div class="op-sym">print()</div><div class="op-name">Вывод</div><div class="op-example">print("hi")</div></div>
@@ -101,10 +101,10 @@
       <div class="op-card"><div class="op-sym">range()</div><div class="op-name">Диапазон</div><div class="op-example">range(0,10)</div></div>
     </div>
   </div>
-  <div class="content-block green-accent">
-    <h2 class="block-title green">[ ПОПРОБУЙ САМ ]</h2>
+  <div class="content-block yellow-accent">
+    <h2 class="block-title yellow">[ ПОПРОБУЙ САМ ]</h2>
     <div class="challenge-box">
-      <div class="challenge-header"><span class="challenge-icon">₊⊹</span><span class="block-title green" style="margin:0">ЗАДАНИЕ</span></div>
+      <div class="challenge-header"><span class="challenge-icon">₊⊹</span><span class="block-title yellow" style="margin:0">ЗАДАНИЕ</span></div>
       <p class="challenge-text">Напиши функцию <code>is_winner(score, target)</code>, которая возвращает <code>True</code>, если <code>score >= target</code>, и <code>False</code> иначе. Проверь: <code>is_winner(85, 80)</code> → True, <code>is_winner(40, 60)</code> → False.</p>
       <details class="challenge-hint"><summary class="pixel-text">[ ПОКАЗАТЬ РЕШЕНИЕ ]</summary>
         <div class="code-block" style="margin-top:12px"><pre><code><span class="code-func">def</span> <span class="code-var">is_winner</span>(<span class="code-var">score</span>, <span class="code-var">target</span>):

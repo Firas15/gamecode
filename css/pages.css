@@ -86,6 +86,8 @@
 .content-block.cyan-accent::before   { background: var(--cyan); }
 .content-block.pink-accent::before   { background: var(--pink); }
 .content-block.purple-accent::before { background: var(--accent); }
+.content-block.blue-accent::before   { background: var(--blue); }
+.content-block.red-accent::before    { background: var(--red); }
 
 .block-title {
   font-family: var(--font-pixel);

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>C#: Переменные и типы — Game Code</title>
+  <link rel="icon" href="../../img/ICON.PNG" type="image/png">
+  <link rel="stylesheet" href="../../css/fonts.css"/>
+  <link rel="stylesheet" href="../../css/style.css"/>
+  <link rel="stylesheet" href="../../css/pages.css"/>
+  <link rel="stylesheet" href="../../css/auth.css"/>
+  <link rel="stylesheet" href="theory-page.css"/>
+  <link rel="stylesheet" href="../../css/mobile.css"/>
+</head>
+<body>
+<div class="overlay" id="overlay"></div>
+<nav class="sidebar" id="sidebar">
+  <button class="sidebar-close" id="sidebarClose">х</button>
+  <div class="sidebar-logo"><span class="pixel-text">GAME</span><span class="pixel-text accent">CODE</span></div>
+  <ul class="sidebar-nav">
+    <li><a href="../../index.html" class="sidebar-link sidebar-link--games">Главная</a></li>
+    <li><a href="../games.html" class="sidebar-link sidebar-link--allgames">Все игры</a></li>
+    <li><a href="../leaderboard.html" class="sidebar-link sidebar-link--leaders">Лидеры</a></li>
+    <li><a href="../theory.html" class="sidebar-link sidebar-link--theory active">Теория</a></li>
+    <li><a href="../shop.php" class="sidebar-link sidebar-link--shop">Магазин</a></li>
+    <li><a href="../how-to-play.html" class="sidebar-link sidebar-link--howto">Как играть</a></li>
+    <li><a href="../about.html" class="sidebar-link sidebar-link--about">О нас</a></li>
+  </ul>
+  <div class="sidebar-footer"><span>V2.0 — GameCode</span></div>
+</nav>
+<header class="header">
+  <div class="header-left">
+    <button class="menu-btn" id="menuBtn"><span></span><span></span><span></span></button>
+    <div class="site-title">
+      <a href="../../index.html" class="logo pixel-text" style="text-decoration:none">GAME<span class="accent">CODE</span></a>
+      <p class="tagline pixel-text">Изучай программирование в играх</p>
+    </div>
+  </div>
+  <div class="header-right"><div id="auth-widget"></div></div>
+</header>
+<section class="page-hero">
+  <div class="page-hero-inner">
+    <p class="breadcrumb"><a href="../../index.html">ГЛАВНАЯ</a> / <a href="../theory.html">ТЕОРИЯ</a> / <a href="../theory.html">C#</a> / ПЕРЕМЕННЫЕ</p>
+    <div class="theory-hero-emoji">₊⊹</div>
+    <h1 class="page-title" style="color:var(--accent)">ПЕРЕМЕННЫЕ И ТИПЫ</h1>
+    <p class="page-subtitle pixel-text">Как хранить данные в C#</p>
+    <div class="theory-tags">
+      <span class="ttag ttag-purple">C#</span>
+      <span class="ttag ttag-level">Новичок</span>
+    </div>
+  </div>
+</section>
+<main class="page-content theory-page-content">
+
+  <div class="content-block purple-accent">
+    <h2 class="block-title accent">[ ОБЪЯВЛЕНИЕ ПЕРЕМЕННЫХ ]</h2>
+    <p class="section-text">Переменная объявляется так: <code>тип имя = значение;</code>. Тип нельзя поменять после объявления — в <code>int</code> не получится положить текст.</p>
+    <div class="code-block"><span class="code-header">C#</span><pre><code><span class="code-var">int</span> score = <span class="code-num">100</span>;
+<span class="code-var">double</span> speed = <span class="code-num">2.5</span>;
+<span class="code-var">char</span> grade = <span class="code-string">'A'</span>;
+<span class="code-var">bool</span> alive = <span class="code-bool">true</span>;
+<span class="code-var">string</span> hero = <span class="code-string">"Pixel"</span>;</code></pre></div>
+    <div class="info-box yellow"><span class="info-icon">₊⊹</span><div class="info-text"><strong>Строки и символы.</strong> Строка — в двойных кавычках <code>"Pixel"</code>, один символ <code>char</code> — в одинарных <code>'A'</code>.</div></div>
+  </div>
+  <div class="content-block purple-accent">
+    <h2 class="block-title accent">[ ОСНОВНЫЕ ТИПЫ ДАННЫХ ]</h2>
+    <div class="types-grid">
+  <div class="type-card"><div class="type-name pixel-text">int</div><div class="type-desc">Целое число</div><div class="type-example">-2 млрд .. +2 млрд</div></div>
+  <div class="type-card"><div class="type-name pixel-text">double</div><div class="type-desc">Дробное число</div><div class="type-example">3.14, -0.5</div></div>
+  <div class="type-card"><div class="type-name pixel-text">char</div><div class="type-desc">Один символ</div><div class="type-example">'A', '7'</div></div>
+  <div class="type-card"><div class="type-name pixel-text">bool</div><div class="type-desc">Истина / ложь</div><div class="type-example">true, false</div></div>
+  <div class="type-card"><div class="type-name pixel-text">string</div><div class="type-desc">Строка текста</div><div class="type-example">"Hello"</div></div>
+  <div class="type-card"><div class="type-name pixel-text">long</div><div class="type-desc">Большое целое</div><div class="type-example">9 000 000 000</div></div>
+    </div>
+  </div>
+  <div class="content-block purple-accent">
+    <h2 class="block-title accent">[ КЛЮЧЕВОЕ СЛОВО VAR ]</h2>
+    <p class="section-text">Если тип понятен по значению, можно написать <code>var</code> — компилятор сам определит тип. Переменная всё равно остаётся строго типизированной.</p>
+    <div class="code-block"><span class="code-header">C#</span><pre><code><span class="code-func">var</span> lives = <span class="code-num">3</span>;        <span class="code-comment">// int</span>
+<span class="code-func">var</span> name = <span class="code-string">"Neo"</span>;     <span class="code-comment">// string</span>
+<span class="code-func">var</span> price = <span class="code-num">9.99</span>;     <span class="code-comment">// double</span></code></pre></div>
+  </div>
+  <div class="content-block purple-accent">
+    <h2 class="block-title accent">[ КОНСТАНТЫ ]</h2>
+    <p class="section-text">Значение, которое не должно меняться, объявляют через <code>const</code>. Попытка изменить константу — ошибка компиляции.</p>
+    <div class="code-block"><span class="code-header">C#</span><pre><code><span class="code-func">const</span> <span class="code-var">int</span> MaxHp = <span class="code-num">100</span>;
+<span class="code-func">const</span> <span class="code-var">double</span> Pi = <span class="code-num">3.14159</span>;</code></pre></div>
+  </div>
+  <div class="content-block purple-accent">
+    <h2 class="block-title accent">[ ПОПРОБУЙ САМ ]</h2>
+    <div class="challenge-box">
+      <div class="challenge-header"><span class="challenge-icon">₊⊹</span><span class="block-title accent" style="margin:0">ЗАДАНИЕ</span></div>
+      <p class="challenge-text">Объяви переменные героя: имя (<code>string</code>), уровень (<code>int</code>), очки (<code>double</code>) и жив ли он (<code>bool</code>). Выведи всё на экран.</p>
+      <details class="challenge-hint"><summary class="pixel-text">[ ПОКАЗАТЬ РЕШЕНИЕ ]</summary>
+        <div class="code-block" style="margin-top:12px"><pre><code><span class="code-func">using</span> System;
+
+<span class="code-func">class</span> Program
+{
+    <span class="code-func">static</span> <span class="code-func">void</span> Main()
+    {
+        <span class="code-var">string</span> hero = <span class="code-string">"Pixel"</span>;
+        <span class="code-var">int</span> level = <span class="code-num">5</span>;
+        <span class="code-var">double</span> score = <span class="code-num">97.5</span>;
+        <span class="code-var">bool</span> alive = <span class="code-bool">true</span>;
+
+        <span class="code-var">Console</span>.WriteLine(hero);
+        <span class="code-var">Console</span>.WriteLine(level);
+        <span class="code-var">Console</span>.WriteLine(score);
+        <span class="code-var">Console</span>.WriteLine(alive);   <span class="code-comment">// True</span>
+    }
+}</code></pre></div>
+      </details>
+    </div>
+  </div>
+
+  <div class="theory-nav">
+    <a href="cs-basics.html" class="btn-theory-nav pixel-text">◄ СТРУКТУРА</a>
+    <a href="cs-io.html" class="btn-theory-nav btn-theory-next pixel-text">ВВОД И ВЫВОД ►</a>
+  </div>
+</main>
+<footer class="footer">
+  <div class="gc-footer-pix" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  <a class="gc-footer-logo" href="../../index.html">GAME<span class="accent">CODE</span></a>
+  <p class="gc-footer-tag">Изучай программирование в играх</p>
+  <nav class="gc-footer-nav" aria-label="Разделы сайта">
+    <a href="../../pages/games.html">Игры</a>
+    <a href="../../pages/leaderboard.html">Рейтинг</a>
+    <a href="../../pages/theory.html" aria-current="page">Теория</a>
+    <a href="../../pages/how-to-play.html">Как играть</a>
+    <a href="../../pages/shop.php">Магазин</a>
+    <a href="../../pages/about.html">О проекте</a>
+  </nav>
+  <div class="gc-footer-row">
+    <a class="gc-footer-soc gc-footer-soc--tg" href="https://t.me/gamecodeproject" target="_blank" rel="noopener">Telegram</a>
+    <a class="gc-footer-soc gc-footer-soc--vk" href="https://vk.ru/club238066032" target="_blank" rel="noopener">ВКонтакте</a>
+    <details class="gc-footer-mail">
+      <summary class="gc-footer-soc gc-footer-soc--mail">Почта</summary>
+      <div class="gc-footer-mail-pop" role="dialog" aria-label="Почта для связи">
+        <p class="gc-footer-mail-title">Есть вопрос или идея? Напиши нам:</p>
+        <p class="gc-footer-mail-addr">gamecodepixel@mail.ru</p>
+        <div class="gc-footer-mail-actions">
+          <button type="button" class="gc-footer-mail-btn" onclick="gcCopyMail(this)">Копировать</button>
+          <a class="gc-footer-mail-btn gc-footer-mail-btn--go" href="mailto:gamecodepixel@mail.ru">Написать</a>
+        </div>
+      </div>
+    </details>
+    <span class="gc-footer-sep" aria-hidden="true"></span>
+    <a class="gc-footer-partner" href="https://itgorky.ru/" target="_blank" rel="noopener" title="ITGorky — ИТ-карта Нижнего Новгорода. Партнёр проекта">
+      <img src="../../img/itgorky-mascot.png" alt="" width="70" height="36" loading="lazy"/>
+      <span class="gc-footer-partner-name"><span class="x">×</span>IT<em>GORKY</em></span>
+    </a>
+  </div>
+  <div class="gc-footer-legal">
+    <span>© 2026 GAMECODE</span>
+    <a class="gc-footer-doc" href="../../pages/privacy.html">Политика конфиденциальности</a>
+    <a class="gc-footer-doc" href="../../pages/consent.html">Согласие на обработку данных</a>
+  </div>
+  <script>
+    /* подсказка с почтой в подвале: копирование адреса и закрытие по клику мимо */
+    window.gcCopyMail = window.gcCopyMail || function (btn) {
+      var mail = 'gamecodepixel@mail.ru';
+      var done = function () { btn.textContent = 'Скопировано'; setTimeout(function () { btn.textContent = 'Копировать'; }, 1600); };
+      if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(mail).then(done, function () {}); return; }
+      var t = document.createElement('textarea'); t.value = mail; t.style.position = 'fixed'; t.style.opacity = '0';
+      document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } catch (e) {} t.remove();
+    };
+    document.addEventListener('click', function (e) {
+      document.querySelectorAll('details.gc-footer-mail[open]').forEach(function (d) { if (!d.contains(e.target)) d.removeAttribute('open'); });
+    });
+  </script>
+</footer>
+<script src="../../js/pixels-bg.js"></script>
+<script>window.AUTH_ROOT = "../..";</script>
+<script src="../../js/auth.js"></script>
+<script src="../../js/theory-guard.js"></script>
+<script>
+  const s=document.getElementById('sidebar'),o=document.getElementById('overlay'),m=document.getElementById('menuBtn'),c=document.getElementById('sidebarClose');
+  const op=()=>{s.classList.add('open');o.classList.add('active');document.body.style.overflow='hidden';};
+  const cl=()=>{s.classList.remove('open');o.classList.remove('active');document.body.style.overflow='';};
+  m.addEventListener('click',op);c.addEventListener('click',cl);o.addEventListener('click',cl);
+  document.addEventListener('keydown',e=>e.key==='Escape'&&cl());
+</script>
+</body>
+</html>

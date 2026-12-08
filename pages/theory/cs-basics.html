@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>C#: Структура программы — Game Code</title>
+  <link rel="icon" href="../../img/ICON.PNG" type="image/png">
+  <link rel="stylesheet" href="../../css/fonts.css"/>
+  <link rel="stylesheet" href="../../css/style.css"/>
+  <link rel="stylesheet" href="../../css/pages.css"/>
+  <link rel="stylesheet" href="../../css/auth.css"/>
+  <link rel="stylesheet" href="theory-page.css"/>
+  <link rel="stylesheet" href="../../css/mobile.css"/>
+</head>
+<body>
+<div class="overlay" id="overlay"></div>
+<nav class="sidebar" id="sidebar">
+  <button class="sidebar-close" id="sidebarClose">х</button>
+  <div class="sidebar-logo"><span class="pixel-text">GAME</span><span class="pixel-text accent">CODE</span></div>
+  <ul class="sidebar-nav">
+    <li><a href="../../index.html" class="sidebar-link sidebar-link--games">Главная</a></li>
+    <li><a href="../games.html" class="sidebar-link sidebar-link--allgames">Все игры</a></li>
+    <li><a href="../leaderboard.html" class="sidebar-link sidebar-link--leaders">Лидеры</a></li>
+    <li><a href="../theory.html" class="sidebar-link sidebar-link--theory active">Теория</a></li>
+    <li><a href="../shop.php" class="sidebar-link sidebar-link--shop">Магазин</a></li>
+    <li><a href="../how-to-play.html" class="sidebar-link sidebar-link--howto">Как играть</a></li>
+    <li><a href="../about.html" class="sidebar-link sidebar-link--about">О нас</a></li>
+  </ul>
+  <div class="sidebar-footer"><span>V2.0 — GameCode</span></div>
+</nav>
+<header class="header">
+  <div class="header-left">
+    <button class="menu-btn" id="menuBtn"><span></span><span></span><span></span></button>
+    <div class="site-title">
+      <a href="../../index.html" class="logo pixel-text" style="text-decoration:none">GAME<span class="accent">CODE</span></a>
+      <p class="tagline pixel-text">Изучай программирование в играх</p>
+    </div>
+  </div>
+  <div class="header-right"><div id="auth-widget"></div></div>
+</header>
+<section class="page-hero">
+  <div class="page-hero-inner">
+    <p class="breadcrumb"><a href="../../index.html">ГЛАВНАЯ</a> / <a href="../theory.html">ТЕОРИЯ</a> / <a href="../theory.html">C#</a> / СТРУКТУРА</p>
+    <div class="theory-hero-emoji">₊⊹</div>
+    <h1 class="page-title" style="color:var(--accent)">СТРУКТУРА ПРОГРАММЫ</h1>
+    <p class="page-subtitle pixel-text">Первая программа на C#</p>
+    <div class="theory-tags">
+      <span class="ttag ttag-purple">C#</span>
+      <span class="ttag ttag-level">Новичок</span>
+    </div>
+  </div>
+</section>
+<main class="page-content theory-page-content">
+
+  <div class="content-block purple-accent">
+    <h2 class="block-title accent">[ ЧТО ТАКОЕ C# ]</h2>
+    <p class="section-text">C# (читается «си шарп») — язык программирования от Microsoft. На нём пишут игры на движке Unity, программы для Windows, сайты и мобильные приложения. Как и C++, C# строгий: у каждой переменной есть тип, а каждая команда заканчивается точкой с запятой.</p>
+  </div>
+  <div class="content-block purple-accent">
+    <h2 class="block-title accent">[ ПЕРВАЯ ПРОГРАММА ]</h2>
+    <p class="section-text">Программа на C# живёт внутри класса. Выполнение начинается с метода <code>Main</code> — это точка входа, как <code>main()</code> в C++ и Go.</p>
+    <div class="code-block"><span class="code-header">C#</span><pre><code><span class="code-func">using</span> System;  <span class="code-comment">// подключаем пространство имён System</span>
+
+<span class="code-func">class</span> Program
+{
+    <span class="code-func">static</span> <span class="code-func">void</span> Main()
+    {
+        <span class="code-var">Console</span>.WriteLine(<span class="code-string">"Hello, GameCode!"</span>);
+    }
+}</code></pre></div>
+    <div class="info-box yellow"><span class="info-icon">₊⊹</span><div class="info-text"><strong>Фигурные скобки</strong> <code>{ }</code> задают границы класса и метода. Каждая открытая скобка должна быть закрыта — иначе программа не скомпилируется.</div></div>
+  </div>
+  <div class="content-block purple-accent">
+    <h2 class="block-title accent">[ ВЫВОД НА ЭКРАН ]</h2>
+    <p class="section-text"><code>Console.WriteLine</code> печатает текст и переносит строку. <code>Console.Write</code> печатает без переноса — следующий вывод продолжит ту же строку.</p>
+    <div class="code-block"><span class="code-header">C#</span><pre><code><span class="code-var">Console</span>.Write(<span class="code-string">"Уровень: "</span>);
+<span class="code-var">Console</span>.WriteLine(<span class="code-num">5</span>);          <span class="code-comment">// Уровень: 5</span>
+<span class="code-var">Console</span>.WriteLine(<span class="code-string">"Конец"</span>);    <span class="code-comment">// на новой строке</span></code></pre></div>
+  </div>
+  <div class="content-block purple-accent">
+    <h2 class="block-title accent">[ КОММЕНТАРИИ ]</h2>
+    <p class="section-text">Комментарии компьютер пропускает — они для людей. Однострочный начинается с <code>//</code>, многострочный заключают между <code>/*</code> и <code>*/</code>.</p>
+    <div class="code-block"><span class="code-header">C#</span><pre><code><span class="code-comment">// это однострочный комментарий</span>
+/* а это комментарий
+   на несколько строк */
+<span class="code-var">Console</span>.WriteLine(<span class="code-string">"Комментарии не выводятся"</span>);</code></pre></div>
+  </div>
+  <div class="content-block purple-accent">
+    <h2 class="block-title accent">[ ПОПРОБУЙ САМ ]</h2>
+    <div class="challenge-box">
+      <div class="challenge-header"><span class="challenge-icon">₊⊹</span><span class="block-title accent" style="margin:0">ЗАДАНИЕ</span></div>
+      <p class="challenge-text">Напиши программу, которая выводит в одной строке слово <code>Game</code>, а в следующей — <code>Code</code>. Используй и <code>Write</code>, и <code>WriteLine</code>.</p>
+      <details class="challenge-hint"><summary class="pixel-text">[ ПОКАЗАТЬ РЕШЕНИЕ ]</summary>
+        <div class="code-block" style="margin-top:12px"><pre><code><span class="code-func">using</span> System;
+
+<span class="code-func">class</span> Program
+{
+    <span class="code-func">static</span> <span class="code-func">void</span> Main()
+    {
+        <span class="code-var">Console</span>.Write(<span class="code-string">"Game"</span>);
+        <span class="code-var">Console</span>.WriteLine(<span class="code-string">"!"</span>);    <span class="code-comment">// Game!</span>
+        <span class="code-var">Console</span>.WriteLine(<span class="code-string">"Code"</span>);
+    }
+}</code></pre></div>
+      </details>
+    </div>
+  </div>
+
+  <div class="theory-nav">
+    <a href="../theory.html" class="btn-theory-nav pixel-text">◄ К ТЕОРИИ</a>
+    <a href="cs-variables.html" class="btn-theory-nav btn-theory-next pixel-text">ПЕРЕМЕННЫЕ ►</a>
+  </div>
+</main>
+<footer class="footer">
+  <div class="gc-footer-pix" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  <a class="gc-footer-logo" href="../../index.html">GAME<span class="accent">CODE</span></a>
+  <p class="gc-footer-tag">Изучай программирование в играх</p>
+  <nav class="gc-footer-nav" aria-label="Разделы сайта">
+    <a href="../../pages/games.html">Игры</a>
+    <a href="../../pages/leaderboard.html">Рейтинг</a>
+    <a href="../../pages/theory.html" aria-current="page">Теория</a>
+    <a href="../../pages/how-to-play.html">Как играть</a>
+    <a href="../../pages/shop.php">Магазин</a>
+    <a href="../../pages/about.html">О проекте</a>
+  </nav>
+  <div class="gc-footer-row">
+    <a class="gc-footer-soc gc-footer-soc--tg" href="https://t.me/gamecodeproject" target="_blank" rel="noopener">Telegram</a>
+    <a class="gc-footer-soc gc-footer-soc--vk" href="https://vk.ru/club238066032" target="_blank" rel="noopener">ВКонтакте</a>
+    <details class="gc-footer-mail">
+      <summary class="gc-footer-soc gc-footer-soc--mail">Почта</summary>
+      <div class="gc-footer-mail-pop" role="dialog" aria-label="Почта для связи">
+        <p class="gc-footer-mail-title">Есть вопрос или идея? Напиши нам:</p>
+        <p class="gc-footer-mail-addr">gamecodepixel@mail.ru</p>
+        <div class="gc-footer-mail-actions">
+          <button type="button" class="gc-footer-mail-btn" onclick="gcCopyMail(this)">Копировать</button>
+          <a class="gc-footer-mail-btn gc-footer-mail-btn--go" href="mailto:gamecodepixel@mail.ru">Написать</a>
+        </div>
+      </div>
+    </details>
+    <span class="gc-footer-sep" aria-hidden="true"></span>
+    <a class="gc-footer-partner" href="https://itgorky.ru/" target="_blank" rel="noopener" title="ITGorky — ИТ-карта Нижнего Новгорода. Партнёр проекта">
+      <img src="../../img/itgorky-mascot.png" alt="" width="70" height="36" loading="lazy"/>
+      <span class="gc-footer-partner-name"><span class="x">×</span>IT<em>GORKY</em></span>
+    </a>
+  </div>
+  <div class="gc-footer-legal">
+    <span>© 2026 GAMECODE</span>
+    <a class="gc-footer-doc" href="../../pages/privacy.html">Политика конфиденциальности</a>
+    <a class="gc-footer-doc" href="../../pages/consent.html">Согласие на обработку данных</a>
+  </div>
+  <script>
+    /* подсказка с почтой в подвале: копирование адреса и закрытие по клику мимо */
+    window.gcCopyMail = window.gcCopyMail || function (btn) {
+      var mail = 'gamecodepixel@mail.ru';
+      var done = function () { btn.textContent = 'Скопировано'; setTimeout(function () { btn.textContent = 'Копировать'; }, 1600); };
+      if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(mail).then(done, function () {}); return; }
+      var t = document.createElement('textarea'); t.value = mail; t.style.position = 'fixed'; t.style.opacity = '0';
+      document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } catch (e) {} t.remove();
+    };
+    document.addEventListener('click', function (e) {
+      document.querySelectorAll('details.gc-footer-mail[open]').forEach(function (d) { if (!d.contains(e.target)) d.removeAttribute('open'); });
+    });
+  </script>
+</footer>
+<script src="../../js/pixels-bg.js"></script>
+<script>window.AUTH_ROOT = "../..";</script>
+<script src="../../js/auth.js"></script>
+<script src="../../js/theory-guard.js"></script>
+<script>
+  const s=document.getElementById('sidebar'),o=document.getElementById('overlay'),m=document.getElementById('menuBtn'),c=document.getElementById('sidebarClose');
+  const op=()=>{s.classList.add('open');o.classList.add('active');document.body.style.overflow='hidden';};
+  const cl=()=>{s.classList.remove('open');o.classList.remove('active');document.body.style.overflow='';};
+  m.addEventListener('click',op);c.addEventListener('click',cl);o.addEventListener('click',cl);
+  document.addEventListener('keydown',e=>e.key==='Escape'&&cl());
+</script>
+</body>
+</html>

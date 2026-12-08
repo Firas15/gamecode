@@ -11,6 +11,8 @@
   --yellow:        #f5d800;
   --pink:          #ff4d6d;
   --cyan:          #00e5ff;
+  --blue:          #4a7dff;   /* C++ в «Теории» */
+  --red:           #ff3d3d;   /* сети в «Теории» */
   --purple:        #b24bff;
   /* Единственный тёплый просвет в палитре: не путается ни с
      розовым (тот краснее), ни с жёлтым (тот заметно светлее).
@@ -77,6 +79,8 @@ body::before {
 .yellow     { color: var(--yellow); }
 .pink       { color: var(--pink); }
 .cyan       { color: var(--cyan); }
+.blue       { color: var(--blue); }
+.red        { color: var(--red); }
 
 a { text-decoration: none; color: inherit; }
 .hidden { display: none !important; }
@@ -3144,3 +3148,7 @@ span.gc-footer-doc { opacity: 0.55; cursor: default; }
 .hero-wrap .hero-stats { padding-bottom: 0; }
 #games { padding-top: 0; }   /* main на главной; id сильнее правил .main для телефона */
 @media (min-width: 1025px) { #games > .carousel-section:first-child { padding-top: 48px; } }
+
+/* Плашка спонсора видна, только когда она включена в админке (js/sponsor.js) */
+.sponsor-card { display: none; }
+.gc-sponsor-on .sponsor-card { display: flex; }

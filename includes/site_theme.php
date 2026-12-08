@@ -28,6 +28,31 @@ function gc_site_theme(): string {
     return $theme;
 }
 
+// Плашка спонсора «Неймарк» (главная и меню «Глюк-атаки»): включается в
+// админке (admin/settings.php). Нет записи — плашка скрыта.
+const GC_SPONSOR_CACHE_KEY = 'gamecode:site:sponsor';
+
+function gc_site_sponsor(): bool {
+    $cached = cache_get(GC_SPONSOR_CACHE_KEY);
+    if (is_array($cached) && isset($cached['on'])) {
+        return (bool)$cached['on'];
+    }
+    $rows = gamecode_pg_query_all("SELECT value FROM site_settings WHERE key = 'sponsor'", []);
+    $on = (string)($rows[0]['value'] ?? 'off') === 'on';
+    cache_set(GC_SPONSOR_CACHE_KEY, ['on' => $on], 300);
+    return $on;
+}
+
+function gc_set_site_sponsor(bool $on): bool {
+    $ok = gamecode_pg_exec(
+        "INSERT INTO site_settings (key, value, updated_at) VALUES ('sponsor', $1, now())
+         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()",
+        [$on ? 'on' : 'off']
+    );
+    cache_delete(GC_SPONSOR_CACHE_KEY);
+    return (bool)$ok;
+}
+
 function gc_set_site_theme(string $theme): bool {
     if (!isset(GC_THEMES[$theme])) return false;
     $ok = gamecode_pg_exec(

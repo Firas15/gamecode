@@ -21,6 +21,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
+    if ($action === 'set_sponsor') {
+        $on = ($_POST['sponsor'] ?? '') === 'on';
+        if (gc_set_site_sponsor($on)) {
+            writeLog('Плашка спонсора', $on ? 'показывается' : 'скрыта');
+            $msg = $on ? 'Плашка спонсора включена: главная и меню «Глюк-атаки».' : 'Плашка спонсора скрыта.'; $msgType = 'success';
+        } else {
+            $msg = 'Не удалось сохранить настройку спонсора'; $msgType = 'error';
+        }
+    }
+
     if ($action === 'change_password') {
         $current = $_POST['current_pass'] ?? '';
         $new1    = $_POST['new_pass'] ?? '';
@@ -98,6 +108,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </button>
       <?php endforeach; ?>
       <span class="pixel dim" style="font-size:9px; line-height:1.8">Сейчас: <?= htmlspecialchars(GC_THEMES[$curTheme]) ?>. В играх тема не меняется.</span>
+    </form>
+  </div>
+
+  <!-- Плашка спонсора «Неймарк» -->
+  <?php $sponsorOn = gc_site_sponsor(); ?>
+  <div class="adm-panel" style="margin-bottom:20px">
+    <div class="adm-panel-header"><span class="pixel">🤝 СПОНСОР НА САЙТЕ (НЕЙМАРК)</span></div>
+    <form method="POST" style="padding:20px 24px; display:flex; flex-wrap:wrap; gap:12px; align-items:center;">
+      <?= admin_csrf_field() ?>
+      <input type="hidden" name="action" value="set_sponsor"/>
+      <?php foreach (['on' => 'ПОКАЗЫВАТЬ', 'off' => 'СКРЫТЬ'] as $key => $label): $cur = ($key === 'on') === $sponsorOn; ?>
+        <button type="submit" name="sponsor" value="<?= $key ?>"
+          class="<?= $cur ? 'adm-btn-primary' : 'adm-btn' ?> pixel" <?= $cur ? 'disabled' : '' ?>>
+          <?= $cur ? '● ' : '○ ' ?><?= $label ?>
+        </button>
+      <?php endforeach; ?>
+      <span class="pixel dim" style="font-size:9px; line-height:1.8">Плашка на главной и в меню «Глюк-атаки». Сейчас: <?= $sponsorOn ? 'показывается' : 'скрыта' ?>.</span>
     </form>
   </div>
 

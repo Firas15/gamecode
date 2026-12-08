@@ -1466,6 +1466,9 @@ function syncQuestionFromForm() {
   if (!questions.length) return;
   const question = questions[currentQuestionIndex];
   if (!question) return;
+  if (!document.getElementById('q-field-question')) return;   // форма ещё не нарисована
+  const snap = q => JSON.stringify([q.question ?? q.text ?? '', q.code || '', q.options || [], q.correct ?? 0, q.hint || '', q.reward?.label || '', q.reward?.code || '']);
+  const before = snap(question);
   const getValue = id => document.getElementById(id)?.value || '';
   question.question = getValue('q-field-question').trim();
   question.code = getValue('q-field-code');
@@ -1479,7 +1482,9 @@ function syncQuestionFromForm() {
     label: getValue('q-field-reward-label'),
     code: getValue('q-field-reward-code'),
   };
-  modifiedLevels.add(currentLevelIdx);
+  // «изменён» — только если форма правда что-то поменяла: иначе любой
+  // клик (смена уровня, режима, языка) помечал уровень несохранённым
+  if (snap(question) !== before) modifiedLevels.add(currentLevelIdx);
 }
 
 function saveQuestion() {

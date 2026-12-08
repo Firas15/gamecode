@@ -55,7 +55,7 @@
 .ttag-cyan   { color: var(--cyan);   border-color: var(--cyan);   background: rgba(0,229,255,0.07); }
 .ttag-pink   { color: var(--pink);   border-color: var(--pink);   background: rgba(255,77,109,0.07); }
 .ttag-blue   { color: var(--blue);   border-color: var(--blue);   background: rgba(74,125,255,0.09); }
-.ttag-red    { color: var(--red);    border-color: var(--red);    background: rgba(255,61,61,0.08); }
+.ttag-red    { color: var(--red);    border-color: var(--red);    background: rgba(247,72,106,0.08); }
 .ttag-purple { color: var(--accent); border-color: var(--accent); background: rgba(178,75,255,0.08); }
 .ttag-level  { color: var(--text-dim); border-color: var(--border-blue); }
 

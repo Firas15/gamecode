@@ -198,6 +198,8 @@
 .topic-card:hover { border-color: var(--accent); transform: translateY(-2px); }
 .topic-emoji { font-size: 28px; margin-bottom: 10px; }
 .topic-name {
+  overflow-wrap: anywhere;
+  hyphens: auto;
   font-weight: 700;
   font-size: 15px;
   color: var(--text-bright);
@@ -205,7 +207,7 @@
   letter-spacing: 1px;
   margin-bottom: 6px;
 }
-.topic-desc { font-size: 13px; color: var(--text-dim); line-height: 1.5; }
+.topic-desc { font-size: 13px; color: var(--text-dim); line-height: 1.5; overflow-wrap: anywhere; hyphens: auto; }   /* длинные слова вроде Console.WriteLine переносятся, а не вылезают */
 .topic-badge {
   position: absolute;
   top: 12px; right: 12px;

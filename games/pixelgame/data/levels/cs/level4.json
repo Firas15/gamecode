@@ -1,0 +1,117 @@
+{
+  "level": 4,
+  "title": "Level 4: Условные конструкции",
+  "chests": [
+    {
+      "id": 1,
+      "question": "Что выведет программа?",
+      "code": "int hp = 0;\nif (hp <= 0)\n{\n    Console.WriteLine(\"Dead\");\n}",
+      "options": [
+        "Dead",
+        "0",
+        "Ничего",
+        "Ошибка"
+      ],
+      "correct": 0,
+      "hint": "Условие hp <= 0 истинно, поэтому выполняется тело if.",
+      "reward": {
+        "label": "Уровень игрока",
+        "code": "using System;\n\nclass Program\n{\n    static void Main()\n    {\n        int level = 12;"
+      }
+    },
+    {
+      "id": 2,
+      "question": "Какая запись условия корректна в C#?",
+      "code": "",
+      "options": [
+        "if level > 10 { }",
+        "if (level > 10) { }",
+        "if (level > 10) then { }",
+        "if [level > 10] { }"
+      ],
+      "correct": 1,
+      "hint": "В C# условие if всегда пишется в круглых скобках.",
+      "reward": {
+        "label": "Условие if",
+        "code": "        if (level >= 10)\n        {\n            Console.WriteLine(\"Открыт новый навык\");\n        }"
+      }
+    },
+    {
+      "id": 3,
+      "question": "Что выведет программа?",
+      "code": "int x = 15;\nif (x > 20)\n    Console.WriteLine(\"A\");\nelse if (x > 10)\n    Console.WriteLine(\"B\");\nelse\n    Console.WriteLine(\"C\");",
+      "options": [
+        "A",
+        "B",
+        "C",
+        "Ничего"
+      ],
+      "correct": 1,
+      "hint": "Проверки идут сверху вниз: 15 > 20 — нет, 15 > 10 — да.",
+      "reward": {
+        "label": "Ранг игрока",
+        "code": "        string rank = \"silver\";"
+      }
+    },
+    {
+      "id": 4,
+      "question": "Что будет с этим switch?",
+      "code": "switch (n)\n{\n    case 1:\n        Console.WriteLine(\"One\");\n    case 2:\n        Console.WriteLine(\"Two\");\n        break;\n}",
+      "options": [
+        "Выполнятся обе ветки",
+        "Ошибка компиляции: case 1 нужен break",
+        "Выполнится только case 1",
+        "Сработает default"
+      ],
+      "correct": 1,
+      "hint": "В C# нельзя «провалиться» из одного непустого case в следующий: каждый заканчивают break (или return).",
+      "reward": {
+        "label": "Switch",
+        "code": "        switch (rank)\n        {\n            case \"bronze\":\n                Console.WriteLine(\"Бронза\");\n                break;"
+      }
+    },
+    {
+      "id": 5,
+      "question": "Что выведет программа?",
+      "code": "int hp = 30;\nstring s = hp > 50 ? \"Здоров\" : \"Ранен\";\nConsole.WriteLine(s);",
+      "options": [
+        "Здоров",
+        "Ранен",
+        "True",
+        "Ошибка"
+      ],
+      "correct": 1,
+      "hint": "Тернарный оператор: условие ? если да : если нет. 30 > 50 — ложь.",
+      "reward": {
+        "label": "Ветки switch",
+        "code": "            case \"silver\":\n                Console.WriteLine(\"Серебро\");\n                break;\n            default:\n                Console.WriteLine(\"Неизвестный ранг\");\n                break;\n        }\n    }\n}"
+      }
+    }
+  ],
+  "final": {
+    "output": "Открыт новый навык\nСеребро",
+    "summary": "Программа использует if и switch по строке, чтобы проверить уровень и ранг игрока.",
+    "explain": [
+      {
+        "title": "1. Переменная level",
+        "text": "Уровень игрока хранится в <b>int level</b>."
+      },
+      {
+        "title": "2. Условие if",
+        "text": "Если <b>level >= 10</b>, открывается новый навык. Условие — в круглых скобках."
+      },
+      {
+        "title": "3. Ранг",
+        "text": "Переменная <b>string rank</b> хранит текущий ранг игрока."
+      },
+      {
+        "title": "4. Switch",
+        "text": "<b>switch (rank)</b> умеет сравнивать строки; каждая ветка заканчивается <b>break</b>."
+      },
+      {
+        "title": "5. Результат",
+        "text": "Для ранга <b>silver</b> выводится «Серебро», иначе срабатывает <b>default</b>."
+      }
+    ]
+  }
+}

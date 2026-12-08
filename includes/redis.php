@@ -147,15 +147,21 @@ const CACHE_KEY_FAQ      = 'gamecode:faq';
 // записи старого формата: они пролежали бы в кэше до конца TTL,
 // и рамки у всех появились бы с задержкой в пять минут.
 const CACHE_KEY_LB_ALL   = 'gamecode:lb:v3:all';
-const CACHE_KEY_PIXELGAME_QUESTIONS = 'gamecode:pixelgame:questions';
-// Список уровней CodeQuest (номер + название) для меню игры
-const CACHE_KEY_PIXELGAME_LEVEL_LIST = 'gamecode:pixelgame:levels';
 
 function cache_key_lb(string $game): string {
     return 'gamecode:lb:v3:' . $game;
 }
-function cache_key_pixelgame_level(int $levelNumber): string {
-    return 'gamecode:pixelgame:level:' . $levelNumber;
+// CodeQuest: у каждого языка свои уровни и вопросы боёв, поэтому язык — в ключе.
+// Префикс v2 — чтобы после деплоя не отдавались ключи без языка (там был только Go).
+function cache_key_pixelgame_level(int $levelNumber, string $lang = 'go'): string {
+    return 'gamecode:pixelgame:v2:level:' . $lang . ':' . $levelNumber;
+}
+function cache_key_pixelgame_questions(string $lang = 'go'): string {
+    return 'gamecode:pixelgame:v2:questions:' . $lang;
+}
+// Список уровней языка (номер + название) для меню игры
+function cache_key_pixelgame_level_list(string $lang = 'go'): string {
+    return 'gamecode:pixelgame:v2:levels:' . $lang;
 }
 function cache_key_user(int $id): string {
     return 'gamecode:user:' . $id;
@@ -193,15 +199,16 @@ function cached_write_games(array $games): void {
 
 // КЭШИРОВАННЫЕ ФУНКЦИИ — PIXELGAME (контент уровней и вопросов)
 
-function cached_read_pixelgame_level(int $levelNumber): ?array {
-    $key = cache_key_pixelgame_level($levelNumber);
+function cached_read_pixelgame_level(int $levelNumber, string $lang = 'go'): ?array {
+    $lang = pixelgame_lang($lang);
+    $key = cache_key_pixelgame_level($levelNumber, $lang);
 
     $cached = cache_get($key);
     if ($cached !== null) {
         return $cached;
     }
 
-    $level = readPixelgameLevel($levelNumber);
+    $level = readPixelgameLevel($levelNumber, $lang);
     if (!is_array($level)) {
         return null;
     }
@@ -215,14 +222,16 @@ function cached_read_pixelgame_level(int $levelNumber): ?array {
  * Берётся из той же таблицы, куда пишет редактор в админке, поэтому
  * новый уровень появляется в игре сразу после сохранения.
  */
-function cached_read_pixelgame_level_list(): array {
-    $cached = cache_get(CACHE_KEY_PIXELGAME_LEVEL_LIST);
+function cached_read_pixelgame_level_list(string $lang = 'go'): array {
+    $lang = pixelgame_lang($lang);
+    $key = cache_key_pixelgame_level_list($lang);
+    $cached = cache_get($key);
     if (is_array($cached)) {
         return $cached;
     }
 
     $list = [];
-    foreach (readPixelgameLevels() as $number => $data) {
+    foreach (readPixelgameLevels($lang) as $number => $data) {
         if (!is_array($data) || empty($data['chests'])) {
             continue;                       // уровень без сундуков сервер не запустит
         }
@@ -233,22 +242,24 @@ function cached_read_pixelgame_level_list(): array {
     }
     usort($list, static fn($a, $b) => $a['level'] <=> $b['level']);
 
-    cache_set(CACHE_KEY_PIXELGAME_LEVEL_LIST, $list, CACHE_TTL_PIXELGAME_CONTENT);
+    cache_set($key, $list, CACHE_TTL_PIXELGAME_CONTENT);
     return $list;
 }
 
-function cached_read_pixelgame_monster_questions(): ?array {
-    $cached = cache_get(CACHE_KEY_PIXELGAME_QUESTIONS);
+function cached_read_pixelgame_monster_questions(string $lang = 'go'): ?array {
+    $lang = pixelgame_lang($lang);
+    $key = cache_key_pixelgame_questions($lang);
+    $cached = cache_get($key);
     if ($cached !== null) {
         return $cached;
     }
 
-    $questions = readPixelgameMonsterQuestions();
+    $questions = readPixelgameMonsterQuestions($lang);
     if (!is_array($questions)) {
         return null;
     }
 
-    cache_set(CACHE_KEY_PIXELGAME_QUESTIONS, $questions, CACHE_TTL_PIXELGAME_CONTENT);
+    cache_set($key, $questions, CACHE_TTL_PIXELGAME_CONTENT);
     return $questions;
 }
 
@@ -257,13 +268,13 @@ function cached_read_pixelgame_monster_questions(): ?array {
  * Вызывается из админки после сохранения уровня/вопросов.
  * @param int $levelNumber 0 — сбросить все уровни
  */
-function cache_invalidate_pixelgame(int $levelNumber = 0): void {
+function cache_invalidate_pixelgame(int $levelNumber = 0, string $lang = 'go'): void {
+    $lang = pixelgame_lang($lang);
     if ($levelNumber > 0) {
-        cache_delete(cache_key_pixelgame_level($levelNumber), CACHE_KEY_PIXELGAME_QUESTIONS, CACHE_KEY_PIXELGAME_LEVEL_LIST);
+        cache_delete(cache_key_pixelgame_level($levelNumber, $lang), cache_key_pixelgame_questions($lang), cache_key_pixelgame_level_list($lang));
         return;
     }
-    cache_delete_pattern('gamecode:pixelgame:level:*');
-    cache_delete(CACHE_KEY_PIXELGAME_QUESTIONS, CACHE_KEY_PIXELGAME_LEVEL_LIST);
+    cache_delete_pattern('gamecode:pixelgame:*');
 }
 
 // КЭШИРОВАННЫЕ ФУНКЦИИ — НОВОСТИ

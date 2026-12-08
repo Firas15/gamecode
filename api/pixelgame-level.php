@@ -1,7 +1,7 @@
 <?php
 /**
  * Pixelgame Level API
- * GET /api/pixelgame-level.php?level=N
+ * GET /api/pixelgame-level.php?level=N&lang=go|cs|python|cpp  (без lang — Go)
  *
  * Отдаёт данные уровня в том же формате, что и статический
  * games/pixelgame/data/levels/levelN.json (клиент игры одинаково
@@ -27,7 +27,7 @@ if ($level < 1 || $level > 100) {
     exit;
 }
 
-$data = cached_read_pixelgame_level($level);
+$data = cached_read_pixelgame_level($level, pixelgame_lang($_GET['lang'] ?? 'go'));
 if (!is_array($data) || empty($data)) {
     http_response_code(404);
     echo json_encode(['error' => 'Level not found']);

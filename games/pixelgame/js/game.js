@@ -248,67 +248,7 @@ function initMenuAnimation() {
 
 
 
-const FINAL_PROGRAM = {
-  sourceIntro:'',
-  sourceOutro:'',
-  output:
-`Битва началась!
-
-Игрок наносит 24 урона!
-HP босса: 76
-
-Босс наносит 11 урона!
-HP игрока: 89
-
-Игрок наносит 27 урона!
-HP босса: 49
-
-Босс наносит 18 урона!
-HP игрока: 71
-
-Игрок наносит 30 урона!
-HP босса: 19
-
-Босс наносит 9 урона!
-HP игрока: 62
-
-Игрок наносит 21 урона!
-HP босса: -2
-
-Игрок победил!`,
-  explain:
-`<b>Random rnd</b> создаёт генератор случайных чисел для урона игрока и босса.<br>
-<b>while</b> держит бой активным, пока у обоих есть здоровье.<br>
-<b>Ход игрока</b> уменьшает HP босса и может досрочно завершить цикл через <b>break</b>.<br>
-<b>Ход босса</b> выполняется только если босс пережил атаку игрока.<br>
-<b>Финальная проверка</b> после цикла выводит, кто победил.`
-};
-
 // КАРТА 33x23
-const FINAL_EXPLAIN_BLOCKS = [
-  {
-    title: '1. Подготовка игры',
-    text: 'Первая часть создаёт `Random`, задаёт стартовое HP игрока и босса и выводит сообщение о начале битвы.'
-  },
-  {
-    title: '2. Цикл боя',
-    text: 'Цикл `while` повторяет раунды, пока и игрок, и босс ещё живы.'
-  },
-  {
-    title: '3. Ход игрока',
-    text: 'Игрок получает случайный урон от 10 до 30, наносит его боссу и при необходимости завершает бой через `break`.'
-  },
-  {
-    title: '4. Ход босса',
-    text: 'Если босс выжил, он отвечает ударом на 5–20 урона и уменьшает HP игрока.'
-  },
-  {
-    title: '5. Конец игры',
-    text: 'После выхода из цикла программа проверяет, кто остался жив, и объявляет победителя.'
-  }
-];
-
-const FINAL_SUMMARY = 'Все пять фрагментов собираются в одну Go-программу пошаговой битвы: подготовка, цикл боя, ход игрока, ход босса и объявление победителя.';
 
 let MAP = [
   'WWWWWWWWWWWWWWWWWWWWW',
@@ -339,15 +279,30 @@ const MAP_DEFAULT = MAP.slice();
 const TILE = 48;
 const TOTAL_CHESTS = 5;
 
+// ЯЗЫКИ ПРОГРАММИРОВАНИЯ. Язык выбирают после «Начать игру»: от него
+// зависят уровни, вопросы сундуков и боёв и финальная сборка (всё это
+// хранит сервер отдельно для каждого языка, см. includes/db.php).
+// Цвета — как у языков в разделе «Теория».
+const LANGS = {
+  python: { name: 'Python', color: '#f5d800', tool: 'ИНТЕРПРЕТАТОР PYTHON' },
+  cpp:    { name: 'C++',    color: '#4a7dff', tool: 'КОМПИЛЯТОР C++' },
+  go:     { name: 'Go',     color: '#00e5ff', tool: 'КОМПИЛЯТОР GO' },
+  cs:     { name: 'C#',     color: '#b24bff', tool: 'КОМПИЛЯТОР C#' },
+};
+function langInfo(code) { return LANGS[code] || LANGS.go; }
+
 // Запасной список — только если сервер со списком уровней не ответил.
 // Обычно уровни (номер и название) приходят из админки: api/pixelgame-levels.php
-const DEFAULT_LEVEL_CARDS = [
-  { level: 1, title: 'Основы Go — вывод и пакеты' },
-  { level: 2, title: 'Переменные и типы данных' },
-  { level: 3, title: 'Операторы и ввод данных' },
-  { level: 4, title: 'Условные конструкции' },
-];
-let levelList = DEFAULT_LEVEL_CARDS.slice();
+function defaultLevelCards(lang) {
+  return [
+    { level: 1, title: `Основы ${langInfo(lang).name} — вывод и структура программы` },
+    { level: 2, title: 'Переменные и типы данных' },
+    { level: 3, title: 'Операторы и ввод данных' },
+    { level: 4, title: 'Условные конструкции' },
+  ];
+}
+let levelList = defaultLevelCards('go');
+let levelListLang = 'go';
 
 // «Level 5: Циклы» → «Циклы»: номер и так на карточке, в названии он лишний
 function levelTheme(title, number) {
@@ -358,13 +313,15 @@ function levelTheme(title, number) {
 }
 
 async function fetchLevelList() {
+  const lang = state.lang;
   try {
-    const r = await fetch('../../api/pixelgame-levels.php', { cache: 'no-store' });
+    const r = await fetch(`../../api/pixelgame-levels.php?lang=${encodeURIComponent(lang)}`, { cache: 'no-store' });
     const data = r.ok ? await r.json() : null;
     const list = data && Array.isArray(data.levels)
       ? data.levels.filter(l => Number.isInteger(l.level) && l.level > 0)
       : [];
-    if (list.length) levelList = list.map(l => ({ level: l.level, title: levelTheme(l.title, l.level) }));
+    // Пока шёл запрос, игрок мог вернуться и выбрать другой язык
+    if (lang === state.lang && list.length) levelList = list.map(l => ({ level: l.level, title: levelTheme(l.title, l.level) }));
   } catch (e) {
     console.warn('Список уровней недоступен, показываю встроенный:', e);
   }
@@ -386,10 +343,33 @@ function nextLevelNumber() {
 
 // Сразу рисуем то, что уже знаем, и перерисовываем, когда придёт свежий список
 async function renderLevelCards() {
+  if (levelListLang !== state.lang) {      // другой язык — сначала его запасной список
+    levelList = defaultLevelCards(state.lang);
+    levelListLang = state.lang;
+  }
+  drawLevelChip();
   drawLevelCards(levelList);
   const before = JSON.stringify(levelList);
   await fetchLevelList();
   if (JSON.stringify(levelList) !== before) drawLevelCards(levelList);
+}
+
+// Под заголовком «ВЫБОР УРОВНЯ» — какой язык выбран
+function drawLevelChip() {
+  const chip = document.getElementById('levels-lang');
+  if (!chip) return;
+  const info = langInfo(state.lang);
+  chip.textContent = info.name;
+  chip.style.setProperty('--lang', info.color);
+}
+
+// Экран выбора языка: карточки уже в разметке (index.html)
+function selectLang(code) {
+  if (!LANGS[code]) return;
+  if (state.lang !== code) state.levelData = null;
+  state.lang = code;
+  renderLevelCards();
+  showScreen('levels');
 }
 
 function drawLevelCards(levels) {
@@ -443,7 +423,7 @@ function handleLevelLoadError(levelNumber, error) {
 // СОСТОЯНИЕ
 const state = {
   hp:5, maxHp:5, score:0, totalChests:0,
-  currentLevel:1, levelData:null, monsterQuestions:null,
+  lang:'go', currentLevel:1, levelData:null, monsterQuestions:null,
   availableMonsterQuestionIds:[],
   inventory:[], keys:{},
   player:{ x:0, y:0, dir:'down', moving:false, slow:0 },
@@ -539,7 +519,7 @@ async function loadLevel(levelNumber) {
   let fileData = null;
 
   try {
-    const response = await fetch(`../../api/pixelgame-level.php?level=${levelNumber}`, { cache: 'no-store' });
+    const response = await fetch(`../../api/pixelgame-level.php?level=${levelNumber}&lang=${encodeURIComponent(state.lang)}`, { cache: 'no-store' });
     if (response.ok) {
       const data = await response.json();
       if (data && Array.isArray(data.chests)) fileData = data;
@@ -560,6 +540,7 @@ async function loadLevel(levelNumber) {
 
   const levelData = {
     ...fileData,
+    lang: state.lang,
     level: fileData.level || levelNumber,
     title: fileData.title || `Level ${levelNumber}`,
     name: fileData.name || fileData.title || `Level ${levelNumber}`,
@@ -585,13 +566,26 @@ function getChestQuestionText(data) {
   return data?.question ?? data?.text ?? data?.q?.text ?? '';
 }
 
+// Вывод программы и разбор частей — из уровня (поле final в админке).
+// Если их там нет — разбор хотя бы по названиям собранных частей.
 function getLevelFinal() {
-  if (state.levelData?.final) return state.levelData.final;
+  const f = state.levelData?.final;
+  if (f && typeof f === 'object') {
+    return {
+      output: String(f.output || ''),
+      summary: String(f.summary || ''),
+      explain: Array.isArray(f.explain) ? f.explain : [],
+    };
+  }
   return {
-    output: FINAL_PROGRAM.output,
-    summary: FINAL_SUMMARY,
-    explain: FINAL_EXPLAIN_BLOCKS
+    output: 'Программа собрана и запущена без ошибок.',
+    summary: `Все части собраны в одну программу на ${langInfo(state.lang).name}.`,
+    explain: (state.levelData?.chests || []).map((c, i) => ({ title: `${i + 1}. ${escHtml(c?.reward?.label || '')}`, text: '' })),
   };
+}
+
+function escHtml(s) {
+  return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 }
 
 
@@ -695,6 +689,7 @@ function resizeCanvas() {
 // ЭКРАНЫ
 const screens = {
   menu:document.getElementById('screen-menu'),
+  lang:document.getElementById('screen-lang'),
   levels:document.getElementById('screen-levels'),
   how:document.getElementById('screen-how'),
   game:document.getElementById('screen-game'),
@@ -1516,7 +1511,9 @@ function updateHUD() {
     cv.style.opacity=lost?'0.3':'1';
   });
   document.getElementById('score-count').textContent=`${state.score}/${state.totalChests}`;
-  document.getElementById('hud-level').textContent=`УРОВЕНЬ ${state.currentLevel}`;
+  const hudLevel=document.getElementById('hud-level');
+  const li=langInfo(state.lang);
+  hudLevel.innerHTML=`<span class="hud-lang" style="color:${li.color}">${escHtml(li.name)}</span> УРОВЕНЬ ${state.currentLevel}`;
   document.getElementById('pts-count').textContent=state.pts;
 }
 const SCROLL_ICON_SVG = `
@@ -1611,8 +1608,7 @@ function formatProgramBlock(code, indent='        ') {
 }
 
 function buildAssemblyPreview(items) {
-  const blocks=items.map(item=>formatProgramBlock(item.code)).join('\n\n');
-  return `${FINAL_PROGRAM.sourceIntro}\n${blocks}\n${FINAL_PROGRAM.sourceOutro}`;
+  return items.map(item=>formatProgramBlock(item.code)).join('\n\n');
 }
 
 function renderFinalExplanation() {
@@ -1683,9 +1679,10 @@ function showFinalScreen() {
     slot.dataset.code=item.code;
     slot.dataset.label=item.label;
     slot.dataset.idx=item.idx;
+    // код — как текст: в C++ есть #include <iostream>, его нельзя отдавать в innerHTML
     slot.innerHTML=`<span class="slot-num">${i+1}</span><div class="slot-content">
-      <div class="slot-label">${item.label}</div>
-      <div class="slot-code">${item.code.replace(/\n/g,'<br>')}</div></div>`;
+      <div class="slot-label">${escHtml(item.label)}</div>
+      <div class="slot-code">${escHtml(item.code).replace(/\n/g,'<br>')}</div></div>`;
     slot.addEventListener('dragstart',()=>slot.classList.add('dragging'));
     slot.addEventListener('dragend',()=>{
       slot.classList.remove('dragging');
@@ -1886,10 +1883,10 @@ async function startGame(opts = {}) {
     return info ? info.title : '';
   };
   const boot = typeof Boot !== 'undefined'
-    ? Boot.start({ level: levelNo, title: levelTitle, short: !!opts.short })
+    ? Boot.start({ level: levelNo, title: levelTitle, short: !!opts.short, tool: langInfo(state.lang).tool, toolColor: langInfo(state.lang).color })
     : null;
   try {
-    if (!state.levelData || state.levelData.level !== state.currentLevel) {
+    if (!state.levelData || state.levelData.level !== state.currentLevel || state.levelData.lang !== state.lang) {
       await loadLevel(state.currentLevel);
     }
     // Подписанный ран (античит, общий js/leaderboard.js) и партия на сервере
@@ -1897,7 +1894,7 @@ async function startGame(opts = {}) {
     await pingGame('pixelgame');
     cqRun = JSON.parse(sessionStorage.getItem('gc_run_pixelgame') || 'null');
     if (!cqRun || !cqRun.run_id) throw new Error('Сервер не выдал партию');
-    await cqApi('start', { level: state.currentLevel });
+    await cqApi('start', { level: state.currentLevel, lang: state.lang });
   } catch (e) {
     if (boot) boot.abort();
     throw e;
@@ -1995,8 +1992,15 @@ document.getElementById('notice-ok').addEventListener('click',()=>{ Audio.click(
 document.getElementById('btn-start').addEventListener('click',()=>{
   Audio.click();
   if(window._stopMenuAnim) window._stopMenuAnim();
-  renderLevelCards();
-  showScreen('levels');
+  showScreen('lang');
+});
+document.querySelectorAll('#screen-lang .lang-card').forEach(card => {
+  card.addEventListener('click', () => { Audio.click(); selectLang(card.dataset.lang); });
+});
+document.getElementById('btn-lang-back').addEventListener('click',()=>{
+  Audio.click();
+  showScreen('menu');
+  initMenuAnimation();
 });
 document.getElementById('btn-to-menu').addEventListener('click', () => {
   Audio.click();
@@ -2020,8 +2024,7 @@ document.getElementById('confirm-no').addEventListener('click', () => {
 });
 document.getElementById('btn-levels-back').addEventListener('click',()=>{
   Audio.click();
-  showScreen('menu');
-  initMenuAnimation();
+  showScreen('lang');
 });
 document.getElementById('btn-how').addEventListener('click',()=>{ Audio.click(); showScreen('how'); });
 document.getElementById('btn-back').addEventListener('click',()=>{ Audio.click(); showScreen('menu'); initMenuAnimation(); });

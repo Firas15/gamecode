@@ -1,0 +1,117 @@
+{
+  "level": 1,
+  "title": "Level 1: Основы C# — вывод и структура программы",
+  "chests": [
+    {
+      "id": 1,
+      "question": "Какой метод выводит текст и переводит курсор на новую строку?",
+      "code": "",
+      "options": [
+        "Console.Write()",
+        "Console.WriteLine()",
+        "Console.Print()",
+        "System.Out()"
+      ],
+      "correct": 1,
+      "hint": "WriteLine = Write + перевод строки. Write оставляет курсор на той же строке.",
+      "reward": {
+        "label": "Подготовка игры",
+        "code": "using System;\n\nclass Program\n{\n    static void Main()\n    {\n        Random rnd = new Random();\n        int playerHp = 100;\n        int bossHp = 100;\n\n        Console.WriteLine(\"Битва началась!\");\n        Console.WriteLine();"
+      }
+    },
+    {
+      "id": 2,
+      "question": "С какого метода начинается выполнение программы на C#?",
+      "code": "static void ...()",
+      "options": [
+        "Start",
+        "Run",
+        "Main",
+        "Init"
+      ],
+      "correct": 2,
+      "hint": "Точка входа консольной программы — static void Main().",
+      "reward": {
+        "label": "Начало цикла боя",
+        "code": "        while (playerHp > 0 && bossHp > 0)\n        {\n            // Цикл симулирует раунды боя"
+      }
+    },
+    {
+      "id": 3,
+      "question": "Что выведет этот код?",
+      "code": "Console.Write(\"A\");\nConsole.WriteLine(\"B\");\nConsole.Write(\"C\");",
+      "options": [
+        "ABC в одну строку",
+        "AB, а C — на новой строке",
+        "Каждая буква на своей строке",
+        "A, а BC — на новой строке"
+      ],
+      "correct": 1,
+      "hint": "Write не переводит строку, WriteLine переводит после вывода B.",
+      "reward": {
+        "label": "Ход игрока",
+        "code": "            int playerDamage = rnd.Next(10, 31); // [10, 30]\n            bossHp -= playerDamage;\n\n            Console.WriteLine($\"Игрок наносит {playerDamage} урона!\");\n            Console.WriteLine($\"HP босса: {bossHp}\\n\");\n\n            if (bossHp <= 0)\n            {\n                break;\n            }"
+      }
+    },
+    {
+      "id": 4,
+      "question": "Зачем в начале файла пишут using System; ?",
+      "code": "using System;",
+      "options": [
+        "Чтобы писать Console без префикса System.",
+        "Чтобы запустить программу",
+        "Чтобы объявить класс System",
+        "Это комментарий, он ни на что не влияет"
+      ],
+      "correct": 0,
+      "hint": "using подключает пространство имён: без него пришлось бы писать System.Console.WriteLine.",
+      "reward": {
+        "label": "Ход босса",
+        "code": "            int bossDamage = rnd.Next(5, 21); // [5, 20]\n            playerHp -= bossDamage;\n\n            Console.WriteLine($\"Босс наносит {bossDamage} урона!\");\n            Console.WriteLine($\"HP игрока: {playerHp}\\n\");\n        }"
+      }
+    },
+    {
+      "id": 5,
+      "question": "Что выведет интерполированная строка?",
+      "code": "int hp = 100;\nConsole.WriteLine($\"HP: {hp}\");",
+      "options": [
+        "HP: {hp}",
+        "HP: 100",
+        "$HP: 100",
+        "Ошибка компиляции"
+      ],
+      "correct": 1,
+      "hint": "Знак $ перед кавычками включает интерполяцию: {hp} заменяется значением переменной.",
+      "reward": {
+        "label": "Конец игры",
+        "code": "        if (playerHp > 0)\n        {\n            Console.WriteLine(\"Игрок победил!\");\n        }\n        else\n        {\n            Console.WriteLine(\"Босс победил!\");\n        }\n    }\n}"
+      }
+    }
+  ],
+  "final": {
+    "output": "Битва началась!\n\nИгрок наносит 24 урона!\nHP босса: 76\n\nБосс наносит 11 урона!\nHP игрока: 89\n\nИгрок наносит 27 урона!\nHP босса: 49\n\nБосс наносит 18 урона!\nHP игрока: 71\n\nИгрок наносит 30 урона!\nHP босса: 19\n\nБосс наносит 9 урона!\nHP игрока: 62\n\nИгрок наносит 21 урона!\nHP босса: -2\n\nИгрок победил!",
+    "summary": "Все пять фрагментов собираются в одну C#-программу пошаговой битвы: подготовка, цикл боя, ход игрока, ход босса и объявление победителя.",
+    "explain": [
+      {
+        "title": "1. Подготовка игры",
+        "text": "<b>Random rnd</b> создаёт генератор случайных чисел, задаётся стартовое HP, <b>Console.WriteLine</b> объявляет начало битвы."
+      },
+      {
+        "title": "2. Цикл боя",
+        "text": "Цикл <b>while</b> повторяет раунды, пока и игрок, и босс ещё живы."
+      },
+      {
+        "title": "3. Ход игрока",
+        "text": "<b>rnd.Next(10, 31)</b> даёт урон от 10 до 30 (верхняя граница не входит). Если босс повержен, <b>break</b> завершает цикл."
+      },
+      {
+        "title": "4. Ход босса",
+        "text": "Если босс выжил, он отвечает ударом на 5–20 урона."
+      },
+      {
+        "title": "5. Конец игры",
+        "text": "После цикла <b>if / else</b> проверяет, кто остался жив, и объявляет победителя."
+      }
+    ]
+  }
+}

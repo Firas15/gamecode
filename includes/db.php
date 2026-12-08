@@ -1039,27 +1039,50 @@ function addScore(int $userId, string $gameId, int $score, array $meta = []): ar
     return (is_array($rows) && !empty($rows)) ? gamecode_score_from_row($rows[0]) : [];
 }
 
-// PIXELGAME — контент игры (уровни, вопросы монстров)
+// PIXELGAME (CodeQuest) — контент игры (уровни, вопросы монстров)
 // Postgres — источник истины, JSON-файлы в games/pixelgame/data/ — read-only
 // аварийный фолбэк (тот же паттерн, что games/news/chat_faq).
+//
+// У каждого языка программирования свои уровни и свои вопросы боёв:
+// pixelgame_levels.lang и pixelgame_monster_questions.topic
+// (миграция 010-codequest-lang.sql). Go — язык по умолчанию: его
+// данные лежали в базе ещё до языков, файлы-фолбэки у него старые.
 
-function gamecode_pixelgame_level_file(int $levelNumber): string {
-    return __DIR__ . "/../games/pixelgame/data/levels/level{$levelNumber}.json";
+const PIXELGAME_LANGS = ['go', 'cs', 'python', 'cpp'];
+
+/** Код языка из запроса: только из списка, иначе Go. */
+function pixelgame_lang($value): string {
+    $v = strtolower(trim((string)$value));
+    return in_array($v, PIXELGAME_LANGS, true) ? $v : 'go';
 }
 
-function gamecode_pixelgame_questions_file(): string {
-    return __DIR__ . '/../games/pixelgame/data/monster-questions.json';
+function gamecode_pixelgame_level_file(int $levelNumber, string $lang = 'go'): string {
+    $dir = __DIR__ . '/../games/pixelgame/data/levels';
+    return $lang === 'go' ? "{$dir}/level{$levelNumber}.json" : "{$dir}/{$lang}/level{$levelNumber}.json";
+}
+
+function gamecode_pixelgame_questions_file(string $lang = 'go'): string {
+    $dir = __DIR__ . '/../games/pixelgame/data';
+    return $lang === 'go' ? "{$dir}/monster-questions.json" : "{$dir}/monster-questions-{$lang}.json";
 }
 
 /**
  * Читает данные одного уровня (jsonb-блок как в level*.json).
  * Postgres → фолбэк на статический JSON-файл.
  */
-function readPixelgameLevel(int $levelNumber): ?array {
+function readPixelgameLevel(int $levelNumber, string $lang = 'go'): ?array {
+    $lang = pixelgame_lang($lang);
     $rows = gamecode_pg_query_all(
-        'SELECT level_number, title, data FROM pixelgame_levels WHERE level_number = $1',
-        [$levelNumber]
+        'SELECT level_number, title, data FROM pixelgame_levels WHERE lang = $1 AND level_number = $2',
+        [$lang, $levelNumber]
     );
+    if ($rows === false && $lang === 'go') {
+        // Миграция с колонкой lang ещё не прошла — старая схема, там только Go
+        $rows = gamecode_pg_query_all(
+            'SELECT level_number, title, data FROM pixelgame_levels WHERE level_number = $1',
+            [$levelNumber]
+        );
+    }
     if (is_array($rows) && !empty($rows)) {
         $data = json_decode((string)$rows[0]['data'], true);
         if (is_array($data)) {
@@ -1067,18 +1090,25 @@ function readPixelgameLevel(int $levelNumber): ?array {
         }
     }
     // Фолбэк на статический JSON, если Postgres недоступен или строки нет
-    return gamecode_json_read(gamecode_pixelgame_level_file($levelNumber));
+    return gamecode_json_read(gamecode_pixelgame_level_file($levelNumber, $lang));
 }
 
 /**
- * Список всех уровней (для редактора в админке).
+ * Список всех уровней языка (для редактора в админке и меню игры).
  * @return array<int, array>  ключ — level_number
  */
-function readPixelgameLevels(): array {
+function readPixelgameLevels(string $lang = 'go'): array {
+    $lang = pixelgame_lang($lang);
     $levels = [];
     $rows = gamecode_pg_query_all(
-        'SELECT level_number, title, data FROM pixelgame_levels ORDER BY level_number ASC'
+        'SELECT level_number, title, data FROM pixelgame_levels WHERE lang = $1 ORDER BY level_number ASC',
+        [$lang]
     );
+    if ($rows === false && $lang === 'go') {
+        $rows = gamecode_pg_query_all(
+            'SELECT level_number, title, data FROM pixelgame_levels ORDER BY level_number ASC'
+        );
+    }
     if (is_array($rows) && !empty($rows)) {
         foreach ($rows as $row) {
             $data = json_decode((string)$row['data'], true);
@@ -1093,7 +1123,7 @@ function readPixelgameLevels(): array {
 
     // Фолбэк: статические JSON-файлы level1..4
     for ($n = 1; $n <= 4; $n++) {
-        $data = gamecode_json_read(gamecode_pixelgame_level_file($n));
+        $data = gamecode_json_read(gamecode_pixelgame_level_file($n, $lang));
         if (is_array($data)) {
             $levels[$n] = $data;
         }
@@ -1102,9 +1132,10 @@ function readPixelgameLevels(): array {
 }
 
 /**
- * Сохраняет (upsert) уровень. Вызывается из админки.
+ * Сохраняет (upsert) уровень языка. Вызывается из админки.
  */
-function writePixelgameLevel(int $levelNumber, array $data): bool {
+function writePixelgameLevel(int $levelNumber, array $data, string $lang = 'go'): bool {
+    $lang = pixelgame_lang($lang);
     $json = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     if ($json === false) {
         return false;
@@ -1112,34 +1143,36 @@ function writePixelgameLevel(int $levelNumber, array $data): bool {
     $title = (string)($data['title'] ?? ($data['name'] ?? "Level {$levelNumber}"));
     $now = date('Y-m-d H:i:s');
     $result = gamecode_pg_exec(
-        'INSERT INTO pixelgame_levels (level_number, title, data, created_at, updated_at)
-         VALUES ($1, $2, $3::jsonb, $4, $5)
-         ON CONFLICT (level_number) DO UPDATE SET
+        'INSERT INTO pixelgame_levels (lang, level_number, title, data, created_at, updated_at)
+         VALUES ($1, $2, $3, $4::jsonb, $5, $6)
+         ON CONFLICT (lang, level_number) DO UPDATE SET
              title = EXCLUDED.title,
              data = EXCLUDED.data,
              updated_at = EXCLUDED.updated_at',
-        [$levelNumber, $title, $json, $now, $now]
+        [$lang, $levelNumber, $title, $json, $now, $now]
     );
     return $result !== false;
 }
 
 /**
- * Удаляет уровень из БД (админка).
+ * Удаляет уровень языка из БД (админка).
  */
-function deletePixelgameLevel(int $levelNumber): bool {
+function deletePixelgameLevel(int $levelNumber, string $lang = 'go'): bool {
     return gamecode_pg_exec(
-        'DELETE FROM pixelgame_levels WHERE level_number = $1',
-        [$levelNumber]
+        'DELETE FROM pixelgame_levels WHERE lang = $1 AND level_number = $2',
+        [pixelgame_lang($lang), $levelNumber]
     ) !== false;
 }
 
 /**
- * Читает блок вопросов для боёв ({topic, questions:[...]}).
+ * Читает блок вопросов для боёв языка ({topic, questions:[...]}).
  * Postgres → фолбэк на статический JSON-файл.
  */
-function readPixelgameMonsterQuestions(): ?array {
+function readPixelgameMonsterQuestions(string $lang = 'go'): ?array {
+    $lang = pixelgame_lang($lang);
     $rows = gamecode_pg_query_all(
-        'SELECT data FROM pixelgame_monster_questions ORDER BY id ASC LIMIT 1'
+        'SELECT data FROM pixelgame_monster_questions WHERE topic = $1 ORDER BY id ASC LIMIT 1',
+        [$lang]
     );
     if (is_array($rows) && !empty($rows)) {
         $data = json_decode((string)$rows[0]['data'], true);
@@ -1147,27 +1180,34 @@ function readPixelgameMonsterQuestions(): ?array {
             return $data;
         }
     }
-    return gamecode_json_read(gamecode_pixelgame_questions_file());
+    return gamecode_json_read(gamecode_pixelgame_questions_file($lang));
 }
 
 /**
- * Сохраняет (upsert) блок вопросов монстров.
+ * Сохраняет (upsert) блок вопросов монстров языка.
  */
-function writePixelgameMonsterQuestions(array $data): bool {
+function writePixelgameMonsterQuestions(array $data, string $lang = 'go'): bool {
+    $lang = pixelgame_lang($lang);
+    $data['topic'] = $lang;
     $json = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     if ($json === false) {
         return false;
     }
-    $topic = (string)($data['topic'] ?? 'go');
     $now = date('Y-m-d H:i:s');
 
-    $rows = gamecode_pg_query_all('SELECT id FROM pixelgame_monster_questions ORDER BY id ASC LIMIT 1');
-    if (is_array($rows) && !empty($rows)) {
+    $rows = gamecode_pg_query_all(
+        'SELECT id FROM pixelgame_monster_questions WHERE topic = $1 ORDER BY id ASC LIMIT 1',
+        [$lang]
+    );
+    if ($rows === false) {
+        return false;
+    }
+    if (!empty($rows)) {
         $result = gamecode_pg_exec(
             'UPDATE pixelgame_monster_questions
-             SET topic = $1, data = $2::jsonb, updated_at = $3
-             WHERE id = $4',
-            [$topic, $json, $now, (int)$rows[0]['id']]
+             SET data = $1::jsonb, updated_at = $2
+             WHERE id = $3',
+            [$json, $now, (int)$rows[0]['id']]
         );
         return $result !== false;
     }
@@ -1175,7 +1215,7 @@ function writePixelgameMonsterQuestions(array $data): bool {
     $result = gamecode_pg_exec(
         'INSERT INTO pixelgame_monster_questions (topic, data, created_at, updated_at)
          VALUES ($1, $2::jsonb, $3, $4)',
-        [$topic, $json, $now, $now]
+        [$lang, $json, $now, $now]
     );
     return $result !== false;
 }

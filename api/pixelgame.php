@@ -3,7 +3,7 @@
  * ============================================================
  *  API CodeQuest (pixelgame). Партию ведёт сервер — см. includes/codequest.php
  *
- *  POST {action:'start',  run_id, run_token, level}
+ *  POST {action:'start',  run_id, run_token, level, lang}   — lang: go|cs|python|cpp
  *  POST {action:'chest',  run_id, run_token, chest}           — вопрос сундука (индекс)
  *  POST {action:'chest_answer',  ..., chest, choice}          — choice: позиция на экране
  *  POST {action:'battle', run_id, run_token, enemy}           — вопрос боя (номер врага)
@@ -28,10 +28,12 @@ $g = $run[CQ_GAME_ID] ?? null;
 if ($action === 'start') {
     if (is_array($g)) gc_game_fail('Партия уже начата', 409);
     $levelNo = (int)($body['level'] ?? 0);
-    $level = cq_level($levelNo);
+    $lang = pixelgame_lang($body['lang'] ?? 'go');
+    $level = cq_level($levelNo, $lang);
     if (!$level) gc_game_fail('Нет такого уровня');
     $g = [
         'level'        => $levelNo,
+        'lang'         => $lang,
         'total_chests' => count($level['chests']),
         'enemies'      => cq_enemy_count($level),
         'hp'           => CQ_HP,
@@ -51,7 +53,8 @@ if ($action === 'start') {
 if (!is_array($g)) gc_game_fail('Партия не начата', 409);
 if (!empty($g['finished'])) gc_game_fail('Партия уже окончена', 409);
 
-$level = cq_level((int)$g['level']);
+$lang = pixelgame_lang($g['lang'] ?? 'go');
+$level = cq_level((int)$g['level'], $lang);
 if (!$level) gc_game_fail('Уровень не найден', 500);
 
 // ---------- вопрос сундука ----------
@@ -108,7 +111,7 @@ if ($action === 'battle' || $action === 'battle_answer') {
     if ($enemy < 0 || $enemy >= (int)$g['enemies']) gc_game_fail('Нет такого врага');
     $item = $g['battles'][$enemy] ?? null;
     if (is_array($item) && $item['done']) gc_game_fail('Враг уже побеждён', 409);
-    $pool = cq_monster_questions();
+    $pool = cq_monster_questions($lang);
     if (!$pool) gc_game_fail('Нет вопросов для боёв', 500);
 
     if ($action === 'battle') {

@@ -1,0 +1,117 @@
+{
+  "level": 2,
+  "title": "Level 2: Переменные и типы данных",
+  "chests": [
+    {
+      "id": 1,
+      "question": "Какой тип получит переменная x?",
+      "code": "auto x = 10;",
+      "options": [
+        "double",
+        "int",
+        "long",
+        "auto — это и есть тип"
+      ],
+      "correct": 1,
+      "hint": "auto просит компилятор вывести тип по значению. Целый литерал — int.",
+      "reward": {
+        "label": "Объявление переменных",
+        "code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    int gold = 100;"
+      }
+    },
+    {
+      "id": 2,
+      "question": "Что выведет этот код?",
+      "code": "int hp;\ncout << hp;",
+      "options": [
+        "0",
+        "Ошибка компиляции",
+        "Непредсказуемое значение («мусор» из памяти)",
+        "nullptr"
+      ],
+      "correct": 2,
+      "hint": "Локальная переменная без значения не обнуляется: в ней то, что было в памяти. Всегда задавайте начальное значение.",
+      "reward": {
+        "label": "Строки и вывод",
+        "code": "    string playerName = \"Knight\";\n    cout << \"Игрок: \" << playerName << endl;"
+      }
+    },
+    {
+      "id": 3,
+      "question": "Какая строка НЕ скомпилируется?",
+      "code": "",
+      "options": [
+        "int age = 20;",
+        "auto age = 20;",
+        "int age{20};",
+        "int 2age = 20;"
+      ],
+      "correct": 3,
+      "hint": "Имя переменной не может начинаться с цифры.",
+      "reward": {
+        "label": "Константа",
+        "code": "    const int MAX_LEVEL = 100;"
+      }
+    },
+    {
+      "id": 4,
+      "question": "Что произойдёт при попытке изменить константу?",
+      "code": "const int MAX_HP = 100;\nMAX_HP = 200;",
+      "options": [
+        "MAX_HP станет 200",
+        "Ошибка во время выполнения",
+        "Ошибка компиляции",
+        "Присваивание проигнорируется"
+      ],
+      "correct": 2,
+      "hint": "const запрещает изменять переменную — компилятор не пропустит такую строку.",
+      "reward": {
+        "label": "Числа с плавающей точкой",
+        "code": "    double mana = 75.5;"
+      }
+    },
+    {
+      "id": 5,
+      "question": "Что выведет программа?",
+      "code": "int a = 7;\nint b = 2;\ncout << a / b;",
+      "options": [
+        "3.5",
+        "3",
+        "4",
+        "3.0"
+      ],
+      "correct": 1,
+      "hint": "Деление двух int даёт int: дробная часть отбрасывается.",
+      "reward": {
+        "label": "Финальный вывод",
+        "code": "    cout << \"Gold: \" << gold << endl;\n    cout << \"Mana: \" << mana << endl;\n    return 0;\n}"
+      }
+    }
+  ],
+  "final": {
+    "output": "Игрок: Knight\nGold: 100\nMana: 75.5",
+    "summary": "Все пять фрагментов собираются в C++-программу с переменными разных типов: int, string, const и double.",
+    "explain": [
+      {
+        "title": "1. Целые числа",
+        "text": "Переменная <b>gold</b> типа <b>int</b> хранит золото игрока."
+      },
+      {
+        "title": "2. Строки",
+        "text": "Тип <b>string</b> подключается через <b>#include &lt;string&gt;</b>."
+      },
+      {
+        "title": "3. Константы",
+        "text": "<b>const int MAX_LEVEL</b> — значение, которое нельзя изменить."
+      },
+      {
+        "title": "4. Double",
+        "text": "Переменная <b>mana</b> типа <b>double</b> хранит дробное значение."
+      },
+      {
+        "title": "5. Вывод",
+        "text": "Оператор <b>&lt;&lt;</b> по цепочке отправляет текст и значения в <b>cout</b>."
+      }
+    ]
+  }
+}

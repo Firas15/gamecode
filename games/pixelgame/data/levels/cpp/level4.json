@@ -1,0 +1,117 @@
+{
+  "level": 4,
+  "title": "Level 4: Условные конструкции",
+  "chests": [
+    {
+      "id": 1,
+      "question": "Что выведет программа?",
+      "code": "int hp = 0;\nif (hp <= 0) {\n    cout << \"Dead\";\n}",
+      "options": [
+        "Dead",
+        "0",
+        "Ничего",
+        "Ошибка"
+      ],
+      "correct": 0,
+      "hint": "Условие hp <= 0 истинно, поэтому выполняется тело if.",
+      "reward": {
+        "label": "Уровень игрока",
+        "code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int level = 12;"
+      }
+    },
+    {
+      "id": 2,
+      "question": "Что выведет этот switch?",
+      "code": "int n = 1;\nswitch (n) {\n    case 1: cout << \"One \";\n    case 2: cout << \"Two \";\n        break;\n    default: cout << \"Other\";\n}",
+      "options": [
+        "One",
+        "One Two",
+        "One Two Other",
+        "Two"
+      ],
+      "correct": 1,
+      "hint": "Без break выполнение «проваливается» в следующий case и идёт до ближайшего break.",
+      "reward": {
+        "label": "Условие if",
+        "code": "    if (level >= 10) {\n        cout << \"Открыт новый навык\" << endl;\n    }"
+      }
+    },
+    {
+      "id": 3,
+      "question": "Что выведет программа?",
+      "code": "int x = 15;\nif (x > 20) {\n    cout << \"A\";\n} else if (x > 10) {\n    cout << \"B\";\n} else {\n    cout << \"C\";\n}",
+      "options": [
+        "A",
+        "B",
+        "C",
+        "Ничего"
+      ],
+      "correct": 1,
+      "hint": "Проверки идут сверху вниз: 15 > 20 — нет, 15 > 10 — да.",
+      "reward": {
+        "label": "Ранг игрока",
+        "code": "    char rank = 's'; // b — бронза, s — серебро"
+      }
+    },
+    {
+      "id": 4,
+      "question": "Почему этот код не скомпилируется?",
+      "code": "string rank = \"silver\";\nswitch (rank) {\n    case \"silver\": break;\n}",
+      "options": [
+        "switch работает только с целыми типами (char тоже целый) и enum",
+        "switch нельзя использовать с переменными",
+        "После switch не нужны скобки",
+        "Строки в C++ нельзя сравнивать"
+      ],
+      "correct": 0,
+      "hint": "Поэтому ранг в программе хранится в char: символ — это маленькое целое число.",
+      "reward": {
+        "label": "Switch",
+        "code": "    switch (rank) {\n        case 'b':\n            cout << \"Бронза\" << endl;\n            break;"
+      }
+    },
+    {
+      "id": 5,
+      "question": "Что выведет программа?",
+      "code": "int x = 0;\nif (x = 5) {\n    cout << \"Да\";\n} else {\n    cout << \"Нет\";\n}",
+      "options": [
+        "Нет",
+        "Да",
+        "Ошибка компиляции",
+        "Ничего"
+      ],
+      "correct": 1,
+      "hint": "x = 5 — это присваивание, а не сравнение. Его результат 5, а любое ненулевое число — истина.",
+      "reward": {
+        "label": "Ветки switch",
+        "code": "        case 's':\n            cout << \"Серебро\" << endl;\n            break;\n        default:\n            cout << \"Неизвестный ранг\" << endl;\n    }\n    return 0;\n}"
+      }
+    }
+  ],
+  "final": {
+    "output": "Открыт новый навык\nСеребро",
+    "summary": "Программа использует if и switch по символу, чтобы проверить уровень и ранг игрока.",
+    "explain": [
+      {
+        "title": "1. Переменная level",
+        "text": "Уровень игрока хранится в <b>int level</b>."
+      },
+      {
+        "title": "2. Условие if",
+        "text": "Если <b>level >= 10</b>, открывается новый навык."
+      },
+      {
+        "title": "3. Ранг",
+        "text": "Ранг хранится в <b>char</b>: switch в C++ не умеет работать со строками."
+      },
+      {
+        "title": "4. Switch",
+        "text": "<b>switch (rank)</b> выбирает ветку по символу; <b>break</b> не даёт провалиться дальше."
+      },
+      {
+        "title": "5. Результат",
+        "text": "Для ранга <b>'s'</b> выводится «Серебро», иначе срабатывает <b>default</b>."
+      }
+    ]
+  }
+}

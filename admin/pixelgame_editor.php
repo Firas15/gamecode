@@ -564,6 +564,73 @@ requireAdmin();
     letter-spacing: 1px;
     padding: 0 16px 10px;
   }
+
+  /* ── ЯЗЫК ПРОГРАММИРОВАНИЯ: у каждого свои уровни и вопросы боёв.
+     Цвета — как у языков в разделе «Теория». ── */
+  .lang-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .lang-tab {
+    --lang: var(--px-cyan);
+    background: var(--px-panel);
+    border: 1px solid var(--px-border);
+    border-top: 3px solid var(--lang);
+    color: var(--lang);
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    letter-spacing: 1px;
+    padding: 10px 4px 9px;
+    cursor: pointer;
+  }
+  .lang-tab:hover { border-color: var(--lang); }
+  .lang-tab.active { border-color: var(--lang); background: color-mix(in srgb, var(--lang) 16%, var(--px-panel)); color: #fff; }
+  .lang-now { color: var(--lang, var(--px-cyan)); }
+
+  /* ── РЕЖИМЫ: карта и сундуки / финал уровня / вопросы боёв ── */
+  .mode-bar {
+    display: flex; gap: 4px; flex-shrink: 0;
+    padding: 6px 16px 0;
+    background: var(--px-bg);
+    border-bottom: 1px solid var(--px-border);
+  }
+  .mode-btn {
+    background: transparent;
+    border: 1px solid var(--px-border);
+    border-bottom: none;
+    color: var(--px-muted);
+    font-family: 'VT323', monospace;
+    font-size: 17px;
+    letter-spacing: 1px;
+    padding: 6px 14px;
+    cursor: pointer;
+  }
+  .mode-btn.active { background: var(--px-surface); color: var(--px-text); border-color: var(--px-accent); }
+  .editor-area[data-mode="final"] .canvas-wrapper,
+  .editor-area[data-mode="final"] .statusbar,
+  .editor-area[data-mode="final"] .question-panel,
+  .editor-area[data-mode="battle"] .canvas-wrapper,
+  .editor-area[data-mode="battle"] .statusbar,
+  .editor-area[data-mode="battle"] .question-panel,
+  .editor-area[data-mode="battle"] .editor-toolbar { display: none; }
+  .side-panel { display: none; }
+  .editor-area[data-mode="final"] #final-panel,
+  .editor-area[data-mode="battle"] #battle-panel {
+    display: flex; flex-direction: column; gap: 14px;
+    flex: 1; overflow: auto;
+    padding: 16px;
+    background: var(--px-surface);
+  }
+  .side-panel h3 { font-size: 14px; color: var(--px-muted); letter-spacing: 2px; }
+  .side-panel .note { font-size: 14px; color: var(--px-muted); }
+  .battle-list { grid-template-columns: repeat(4, minmax(0, 1fr)); max-height: 260px; overflow: auto; }
+  .battle-search {
+    background: var(--px-panel); border: 1px solid var(--px-border); color: var(--px-text);
+    font-family: 'VT323', monospace; font-size: 15px; padding: 6px 10px; min-width: 220px; outline: none;
+  }
+  .explain-row { display: grid; grid-template-columns: 220px 1fr; gap: 6px; }
+  .explain-row input, .explain-row textarea {
+    background: var(--px-panel); border: 1px solid var(--px-border); color: var(--px-text);
+    font-family: 'VT323', monospace; font-size: 14px; padding: 8px; outline: none;
+  }
+  .explain-row textarea { min-height: 38px; resize: vertical; }
 </style>
 </head>
 <body>
@@ -590,6 +657,17 @@ requireAdmin();
 
     <!-- SIDEBAR -->
     <div class="sidebar">
+
+      <!-- Язык: у каждого свои уровни, сундуки, финалы и вопросы боёв -->
+      <div class="sidebar-section">
+        <div class="sidebar-heading">▸ ЯЗЫК</div>
+        <div class="lang-tabs" id="lang-tabs">
+          <button type="button" class="lang-tab" data-lang="python" style="--lang:#f5d800" onclick="switchLang('python')">PYTHON</button>
+          <button type="button" class="lang-tab" data-lang="cpp" style="--lang:#4a7dff" onclick="switchLang('cpp')">C++</button>
+          <button type="button" class="lang-tab" data-lang="go" style="--lang:#00e5ff" onclick="switchLang('go')">GO</button>
+          <button type="button" class="lang-tab" data-lang="cs" style="--lang:#b24bff" onclick="switchLang('cs')">C#</button>
+        </div>
+      </div>
 
       <!-- Level select -->
       <div class="sidebar-section">
@@ -626,9 +704,15 @@ requireAdmin();
     </div>
 
     <!-- EDITOR AREA -->
-    <div class="editor-area">
+    <div class="editor-area" id="editor-area" data-mode="map">
+      <div class="mode-bar">
+        <button type="button" class="mode-btn active" data-mode="map" onclick="setMode('map')">КАРТА И СУНДУКИ</button>
+        <button type="button" class="mode-btn" data-mode="final" onclick="setMode('final')">ФИНАЛ УРОВНЯ</button>
+        <button type="button" class="mode-btn" data-mode="battle" onclick="setMode('battle')">ВОПРОСЫ БОЁВ <span class="lang-now" id="battle-lang-name"></span></button>
+      </div>
       <div class="editor-toolbar">
         <span style="font-size:15px;color:var(--px-muted);letter-spacing:2px">EDITING:</span>
+        <span class="lang-now" id="cur-lang-name" style="font-size:18px">—</span>
         <span id="cur-level-name" style="color:var(--px-accent2);font-size:18px">—</span>
         <div class="level-meta-row">
           <input id="level-name-field" class="level-meta-input" type="text" placeholder="Level name" />
@@ -667,6 +751,28 @@ requireAdmin();
         </div>
         <div class="question-list" id="question-list"></div>
         <div class="question-editor" id="question-editor"></div>
+      </div>
+
+      <!-- Финал уровня: что «выводит» собранная программа и разбор её частей.
+           Сохраняется вместе с уровнем (▶ SAVE LEVEL). -->
+      <div class="side-panel" id="final-panel"></div>
+
+      <!-- Вопросы, которые задают глюки и вирусы в боях. Один набор на язык,
+           враг берёт случайный вопрос. Сохраняется кнопкой SAVE ALL. -->
+      <div class="side-panel" id="battle-panel">
+        <div class="question-toolbar">
+          <h3>▸ ВОПРОСЫ БОЁВ — <span class="lang-now" id="battle-lang-title"></span> (<span id="battle-count">0</span>)</h3>
+          <button class="btn-sm success" onclick="saveBattleQuestions()">▶ SAVE ALL</button>
+          <button class="btn-sm" onclick="addBattleQuestion()">+ NEW</button>
+          <button class="btn-sm" onclick="duplicateBattleQuestion()">DUPLICATE</button>
+          <button class="btn-sm" onclick="deleteBattleQuestion()">DELETE</button>
+          <button class="btn-sm" onclick="document.getElementById('battle-import-file').click()">IMPORT JSON</button>
+          <button class="btn-sm" onclick="loadBattleQuestions(true)">↺ RESET</button>
+          <input id="battle-import-file" type="file" accept="application/json" style="display:none" onchange="importBattleQuestions(event)">
+          <input id="battle-search" class="battle-search" type="search" placeholder="Поиск по тексту и коду" oninput="renderBattleList()">
+        </div>
+        <div class="question-list battle-list" id="battle-list"></div>
+        <div class="question-editor" id="battle-editor"></div>
       </div>
     </div>
 
@@ -744,10 +850,25 @@ let isPainting = false;
 let mouseButton = 0;
 let modifiedLevels = new Set();
 
+// Язык программирования: у каждого свои уровни (карта, сундуки, финал)
+// и свой набор вопросов для боёв. Цвета — как в разделе «Теория».
+const LANGS = {
+  python: { name: 'Python', color: '#f5d800' },
+  cpp:    { name: 'C++',    color: '#4a7dff' },
+  go:     { name: 'Go',     color: '#00e5ff' },
+  cs:     { name: 'C#',     color: '#b24bff' },
+};
+let currentLang = (() => {
+  const fromUrl = new URLSearchParams(location.search).get('lang');
+  return LANGS[fromUrl] ? fromUrl : 'go';
+})();
+let editorMode = 'map';
+
 // Авторизация — через общую сессию админки (requireAdmin() в PHP).
 
 //  INIT
 async function initAdmin() {
+  applyLangUi();
   await loadLevels();
   buildToolGrid();
   buildLegend();
@@ -755,6 +876,46 @@ async function initAdmin() {
   selectLevel(0);
   document.getElementById('level-name-field').addEventListener('input', syncLevelMetaFromForm);
   document.getElementById('level-title-field').addEventListener('input', syncLevelMetaFromForm);
+  loadBattleQuestions();
+}
+
+function applyLangUi() {
+  const info = LANGS[currentLang];
+  document.querySelectorAll('.lang-tab').forEach(b => b.classList.toggle('active', b.dataset.lang === currentLang));
+  document.querySelectorAll('.lang-now').forEach(el => {
+    el.style.setProperty('--lang', info.color);
+    if (el.id) el.textContent = info.name;
+  });
+  const url = new URL(location.href);
+  url.searchParams.set('lang', currentLang);
+  history.replaceState(null, '', url);
+}
+
+async function switchLang(code) {
+  if (!LANGS[code] || code === currentLang) return;
+  if (editorMode !== 'battle') { syncQuestionFromForm(); syncFinalFromForm(); }
+  const unsaved = modifiedLevels.size > 0 || battleDirty;
+  if (unsaved && !confirm('Есть несохранённые изменения. Переключить язык и потерять их?')) return;
+  currentLang = code;
+  modifiedLevels = new Set();
+  currentLevelIdx = 0;
+  currentQuestionIndex = 0;
+  applyLangUi();
+  await loadLevels();
+  selectLevel(0);
+  loadBattleQuestions();
+}
+
+function setMode(mode) {
+  if (editorMode === 'map') syncQuestionFromForm();
+  if (editorMode === 'final') syncFinalFromForm();
+  if (editorMode === 'battle') syncBattleFromForm();
+  editorMode = mode;
+  document.getElementById('editor-area').dataset.mode = mode;
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  if (mode === 'final') renderFinalPanel();
+  if (mode === 'battle') renderBattleList();
+  if (mode === 'map') { renderMap(); renderQuestionPanel(); }
 }
 
 async function loadLevels() {
@@ -762,7 +923,7 @@ async function loadLevels() {
   // в редакторе 5-й после перезагрузки страницы пропадал из списка
   let numbers = [1, 2, 3, 4];
   try {
-    const r = await fetch('../api/pixelgame-levels.php', { cache: 'no-store' });
+    const r = await fetch(`../api/pixelgame-levels.php?lang=${currentLang}`, { cache: 'no-store' });
     const data = r.ok ? await r.json() : null;
     const fromDb = (data && Array.isArray(data.levels) ? data.levels : [])
       .map(l => l.level).filter(n => Number.isInteger(n) && n > 0);
@@ -782,11 +943,12 @@ async function loadLevels() {
     try {
       let data = null;
       try {
-        const apiRes = await fetch(`../api/pixelgame-level.php?level=${levelNumber}`, { cache: 'no-store' });
+        const apiRes = await fetch(`../api/pixelgame-level.php?level=${levelNumber}&lang=${currentLang}`, { cache: 'no-store' });
         if (apiRes.ok) data = await apiRes.json();
       } catch (e) { /* API недоступен — фолбэк на статический JSON */ }
       if (!data || !Array.isArray(data.chests)) {
-        const response = await fetch(`../games/pixelgame/data/levels/level${levelNumber}.json?v=${Date.now()}`, { cache: 'no-store' });
+        const dir = currentLang === 'go' ? '' : `${currentLang}/`;
+        const response = await fetch(`../games/pixelgame/data/levels/${dir}level${levelNumber}.json?v=${Date.now()}`, { cache: 'no-store' });
         if (!response.ok) return base;
         data = await response.json();
       }
@@ -1477,7 +1639,7 @@ function deleteLevel() {
     method: 'POST',
     credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': window.GC_ADMIN_CSRF || '' },
-    body: JSON.stringify({ action: 'delete_level', level_number: deletedLevelNumber }),
+    body: JSON.stringify({ action: 'delete_level', lang: currentLang, level_number: deletedLevelNumber }),
   }).then(r => r.json()).then(data => {
     if (!data || !data.ok) showNotify('✕ Не удалось удалить в БД', true);
   }).catch(() => showNotify('✕ Не удалось удалить в БД', true));
@@ -1490,6 +1652,7 @@ function deleteLevel() {
 }
 
 function selectLevel(idx) {
+  syncFinalFromForm();
   currentLevelIdx = idx;
   const lv = levels[idx];
   document.getElementById('cur-level-name').textContent = lv.name;
@@ -1500,6 +1663,7 @@ function selectLevel(idx) {
   updateStats();
   renderQuestionPanel();
   updateLevelMetaForm();
+  if (editorMode === 'final') renderFinalPanel();
 }
 
 function addLevel() {
@@ -1553,9 +1717,271 @@ function resetLevel() {
   showNotify('LEVEL RESET');
 }
 
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+
+//  ФИНАЛ УРОВНЯ (поле final): вывод собранной программы и разбор частей
+let finalFormLevel = null;   // уровень, чьи данные сейчас в форме финала
+
+function renderFinalPanel() {
+  const panel = document.getElementById('final-panel');
+  const lv = levels[currentLevelIdx];
+  finalFormLevel = null;
+  panel.innerHTML = '';
+  if (!lv) return;
+  const f = (lv.final && typeof lv.final === 'object') ? lv.final : {};
+  const chests = Array.isArray(lv.chests) ? lv.chests : [];
+  const explain = Array.isArray(f.explain) ? f.explain : [];
+  const rows = Math.max(chests.length, explain.length);
+  const info = LANGS[currentLang];
+  panel.innerHTML = `
+    <h3>▸ ФИНАЛ УРОВНЯ — <span style="color:${info.color}">${esc(info.name)}</span> · ${esc(lv.name)}</h3>
+    <div class="note">Показывается, когда игрок собрал программу из частей (награды сундуков) и запустил её. Сохраняется кнопкой ▶ SAVE LEVEL.</div>
+    <div class="question-editor-group"><label>Вывод программы — что «напечатает» собранный код</label><textarea id="final-output" rows="8"></textarea></div>
+    <div class="question-editor-group"><label>Итог одной фразой</label><textarea id="final-summary" rows="2"></textarea></div>
+    <div class="question-editor-group"><label>Разбор частей: заголовок и пояснение (можно &lt;b&gt;жирный&lt;/b&gt;)</label><div id="final-explain" style="display:flex;flex-direction:column;gap:6px"></div></div>`;
+  panel.querySelector('#final-output').value = String(f.output || '');
+  panel.querySelector('#final-summary').value = String(f.summary || '');
+  const box = panel.querySelector('#final-explain');
+  for (let i = 0; i < rows; i++) {
+    const row = document.createElement('div');
+    row.className = 'explain-row';
+    const t = document.createElement('input');
+    t.type = 'text'; t.className = 'final-ex-title';
+    t.placeholder = `${i + 1}. ${chests[i]?.reward?.label || 'Часть программы'}`;
+    t.value = String(explain[i]?.title || '');
+    const x = document.createElement('textarea');
+    x.className = 'final-ex-text'; x.rows = 1;
+    x.value = String(explain[i]?.text || '');
+    row.append(t, x);
+    box.appendChild(row);
+  }
+  panel.querySelectorAll('input, textarea').forEach(el => el.addEventListener('input', () => {
+    modifiedLevels.add(currentLevelIdx);
+    rebuildLevelList();
+  }));
+  finalFormLevel = lv;
+}
+
+function syncFinalFromForm() {
+  if (editorMode !== 'final' || !finalFormLevel) return;
+  const panel = document.getElementById('final-panel');
+  const output = panel.querySelector('#final-output')?.value || '';
+  const summary = panel.querySelector('#final-summary')?.value || '';
+  const explain = [...panel.querySelectorAll('.explain-row')].map(row => ({
+    title: row.querySelector('.final-ex-title').value.trim() || row.querySelector('.final-ex-title').placeholder,
+    text: row.querySelector('.final-ex-text').value.trim(),
+  })).filter(e => e.text);
+  finalFormLevel.final = (output.trim() || summary.trim() || explain.length) ? { output, summary: summary.trim(), explain } : null;
+}
+
+//  ВОПРОСЫ БОЁВ — их задают глюки и вирусы; один набор на язык
+let battleData = { topic: currentLang, questions: [] };
+let battleIdx = 0;
+let battleDirty = false;
+
+function normBattleQ(q, id) {
+  const options = Array.isArray(q?.options) ? q.options.slice(0, 4).map(String) : [];
+  while (options.length < 4) options.push('');
+  return {
+    id: Number.isInteger(q?.id) ? q.id : id,
+    text: String(q?.text ?? q?.question ?? ''),
+    code: String(q?.code ?? ''),
+    options,
+    correct: Math.max(0, Math.min(3, parseInt(q?.correct, 10) || 0)),
+    hint: String(q?.hint ?? ''),
+  };
+}
+
+function nextBattleId() {
+  return battleData.questions.reduce((m, q) => Math.max(m, Number(q.id) || 0), 0) + 1;
+}
+
+function updateBattleCount() {
+  document.getElementById('battle-count').textContent = battleData.questions.length + (battleDirty ? ' • не сохранено' : '');
+}
+
+async function loadBattleQuestions(confirmReset = false) {
+  if (confirmReset && battleDirty && !confirm('Отменить несохранённые изменения вопросов боёв?')) return;
+  const lang = currentLang;
+  let data = null;
+  try {
+    const r = await fetch(`../api/pixelgame-questions.php?lang=${lang}`, { cache: 'no-store' });
+    if (r.ok) data = await r.json();
+  } catch (e) { /* нет связи — пустой набор */ }
+  if (lang !== currentLang) return;             // пока грузили, язык переключили
+  const list = Array.isArray(data?.questions) ? data.questions : [];
+  battleData = { topic: lang, questions: list.map((q, i) => normBattleQ(q, i + 1)) };
+  battleIdx = 0;
+  battleDirty = false;
+  updateBattleCount();
+  if (editorMode === 'battle') renderBattleList();
+}
+
+function battleLabel(q, i) {
+  const t = (q.text || '[без текста]').slice(0, 34);
+  const c = q.code ? ' · ' + q.code.split('\n')[0].slice(0, 24) : '';
+  return `#${i + 1} ${t}${c}`;
+}
+
+function renderBattleList() {
+  const list = document.getElementById('battle-list');
+  const term = (document.getElementById('battle-search').value || '').trim().toLowerCase();
+  list.innerHTML = '';
+  const qs = battleData.questions;
+  if (!qs.length) {
+    list.innerHTML = '<div style="color:var(--px-muted);grid-column:1/-1">Вопросов для боёв нет. Нажми + NEW или IMPORT JSON.</div>';
+    renderBattleEditor(null);
+    updateBattleCount();
+    return;
+  }
+  if (battleIdx >= qs.length) battleIdx = qs.length - 1;
+  qs.forEach((q, i) => {
+    if (term && !(q.text + '\n' + q.code + '\n' + q.options.join('\n')).toLowerCase().includes(term)) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'question-item' + (i === battleIdx ? ' active' : '');
+    btn.dataset.idx = i;
+    btn.textContent = battleLabel(q, i);
+    btn.onclick = () => { syncBattleFromForm(); battleIdx = i; renderBattleList(); };
+    list.appendChild(btn);
+  });
+  renderBattleEditor(qs[battleIdx]);
+  updateBattleCount();
+}
+
+function renderBattleEditor(q) {
+  const ed = document.getElementById('battle-editor');
+  ed.innerHTML = '';
+  if (!q) return;
+  ed.innerHTML = `
+    <div class="question-editor-group"><label>Вопрос</label><textarea id="b-field-text" rows="2"></textarea></div>
+    <div class="question-editor-group"><label>Код</label><textarea id="b-field-code" rows="5" style="font-family:'Courier New',monospace"></textarea></div>
+    <div class="question-editor-group"><label>Варианты ответов (пустые в игру не попадут)</label>
+      ${[0, 1, 2, 3].map(i => `<input type="text" id="b-field-opt-${i}" placeholder="Вариант ${i + 1}">`).join('')}</div>
+    <div class="question-editor-group"><label>Правильный вариант</label><select id="b-field-correct">
+      ${[0, 1, 2, 3].map(i => `<option value="${i}">Вариант ${i + 1}</option>`).join('')}</select></div>
+    <div class="question-editor-group"><label>Пояснение после ответа</label><input type="text" id="b-field-hint"></div>`;
+  ed.querySelector('#b-field-text').value = q.text;
+  ed.querySelector('#b-field-code').value = q.code;
+  q.options.forEach((o, i) => { ed.querySelector(`#b-field-opt-${i}`).value = o; });
+  ed.querySelector('#b-field-correct').value = String(q.correct);
+  ed.querySelector('#b-field-hint').value = q.hint;
+  ed.querySelectorAll('input, textarea, select').forEach(el => el.addEventListener('input', () => {
+    syncBattleFromForm();
+    battleDirty = true;
+    updateBattleCount();
+    const item = document.querySelector(`#battle-list .question-item[data-idx="${battleIdx}"]`);
+    if (item) item.textContent = battleLabel(battleData.questions[battleIdx], battleIdx);
+  }));
+}
+
+function syncBattleFromForm() {
+  const ed = document.getElementById('battle-editor');
+  const q = battleData.questions[battleIdx];
+  if (!q || !ed.querySelector('#b-field-text')) return;
+  q.text = ed.querySelector('#b-field-text').value;
+  q.code = ed.querySelector('#b-field-code').value;
+  q.options = [0, 1, 2, 3].map(i => ed.querySelector(`#b-field-opt-${i}`).value);
+  q.correct = parseInt(ed.querySelector('#b-field-correct').value, 10) || 0;
+  q.hint = ed.querySelector('#b-field-hint').value;
+}
+
+function addBattleQuestion() {
+  syncBattleFromForm();
+  battleData.questions.push(normBattleQ({ text: 'Что выведет код?' }, nextBattleId()));
+  battleIdx = battleData.questions.length - 1;
+  battleDirty = true;
+  document.getElementById('battle-search').value = '';
+  renderBattleList();
+}
+
+function duplicateBattleQuestion() {
+  const src = battleData.questions[battleIdx];
+  if (!src) return;
+  syncBattleFromForm();
+  const copy = deepClone(src);
+  copy.id = nextBattleId();
+  battleData.questions.splice(battleIdx + 1, 0, copy);
+  battleIdx++;
+  battleDirty = true;
+  renderBattleList();
+}
+
+function deleteBattleQuestion() {
+  if (!battleData.questions[battleIdx]) return;
+  if (!confirm('Удалить этот вопрос боя?')) return;
+  battleData.questions.splice(battleIdx, 1);
+  battleDirty = true;
+  renderBattleList();
+}
+
+function importBattleQuestions(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const json = JSON.parse(reader.result);
+      const list = Array.isArray(json) ? json : (Array.isArray(json.questions) ? json.questions : null);
+      if (!list) throw new Error('Invalid JSON structure');
+      syncBattleFromForm();
+      list.forEach(item => battleData.questions.push(normBattleQ({ ...item, id: undefined }, nextBattleId())));
+      battleDirty = true;
+      renderBattleList();
+      showNotify(`IMPORTED ${list.length} QUESTIONS ✓`);
+    } catch (err) {
+      showNotify('INVALID JSON FILE', true);
+    } finally {
+      event.target.value = '';
+    }
+  };
+  reader.readAsText(file);
+}
+
+function saveBattleQuestions() {
+  syncBattleFromForm();
+  // Пустые варианты в игру не отдаём: убираем их и пересчитываем номер правильного
+  const out = [];
+  for (let i = 0; i < battleData.questions.length; i++) {
+    const q = battleData.questions[i];
+    const kept = q.options.map((o, idx) => ({ o: o.trim(), idx })).filter(x => x.o);
+    const correct = kept.findIndex(x => x.idx === q.correct);
+    if (!q.text.trim() || kept.length < 2 || correct < 0) {
+      battleIdx = i;
+      document.getElementById('battle-search').value = '';
+      renderBattleList();
+      showNotify(`✕ ВОПРОС #${i + 1}: нужен текст, 2+ варианта, правильный не пустой`, true);
+      return Promise.resolve(false);
+    }
+    out.push({ id: q.id, text: q.text.trim(), code: q.code, options: kept.map(x => x.o), correct, hint: q.hint.trim() });
+  }
+  return fetch('pixelgame_editor_save.php', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': window.GC_ADMIN_CSRF || '' },
+    body: JSON.stringify({ action: 'save_questions', lang: currentLang, data: { topic: currentLang, questions: out } }),
+  })
+    .then(r => r.json())
+    .then(data => {
+      if (data && data.ok) {
+        battleDirty = false;
+        updateBattleCount();
+        showNotify(`BATTLE QUESTIONS SAVED ✓ (${LANGS[currentLang].name}: ${out.length})`);
+        return true;
+      }
+      showNotify('✕ SAVE ERROR: ' + (data && data.error ? data.error : 'unknown'), true);
+      return false;
+    })
+    .catch(() => { showNotify('✕ SAVE ERROR: нет связи с сервером', true); return false; });
+}
+
 //  SAVE / EXPORT
 function saveLevel() {
+  if (editorMode === 'battle') return saveBattleQuestions();   // Ctrl+S в режиме боёв
   syncQuestionFromForm();
+  syncFinalFromForm();
   const lv = levels[currentLevelIdx];
   let hasPlayer=false, hasExit=false, chestTiles=0;
   for (const row of lv.map) for (const t of row) {
@@ -1576,6 +2002,7 @@ function saveLevel() {
   const levelNumber = Number.isInteger(lv.level) ? lv.level : (currentLevelIdx + 1);
   const payload = {
     action: 'save_level',
+    lang: currentLang,
     level_number: levelNumber,
     level: {
       level: levelNumber,
@@ -1598,7 +2025,7 @@ function saveLevel() {
       if (data && data.ok) {
         modifiedLevels.delete(currentLevelIdx);
         rebuildLevelList();
-        showNotify('LEVEL SAVED ✓ (Postgres)');
+        showNotify(`LEVEL SAVED ✓ (${LANGS[currentLang].name})`);
         return true;
       }
       showNotify('✕ SAVE ERROR: ' + (data && data.error ? data.error : 'unknown'), true);
@@ -1642,7 +2069,10 @@ function deepClone(obj) { return JSON.parse(JSON.stringify(obj)); }
 // KEYBOARD SHORTCUTS
 document.addEventListener('keydown', e => {
   if (document.getElementById('admin-panel').style.display === 'none') return;
-  if (e.target.tagName === 'INPUT') return;
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') {
+    if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); saveLevel(); }
+    return;
+  }
   const map = { '1':1, '2':0, '3':2, '4':3, '5':4, '6':5, 'e':6, 'E':6 };
   if (e.key in map) {
     const tileId = map[e.key];

@@ -17,6 +17,9 @@
  *       открытыми. score.php берёт очки отсюда, payload не нужен.
  *    4. Публичная выдача уровня и вопросов — без ответов
  *       (полная — только для админки, редактору она нужна).
+ *    5. Язык программирования (Go, C#, Python, C++) игрок выбирает
+ *       перед уровнями; у каждого языка свои уровни и вопросы боёв
+ *       (PIXELGAME_LANGS в db.php). Язык партии хранит сервер.
  * ============================================================
  */
 
@@ -30,16 +33,16 @@ const CQ_BATTLE_PTS    = [15, 10, 5, 0];
 const CQ_MIN_ANSWER_SEC = 0.5;             // прочитать вопрос быстрее нельзя
 const CQ_DEFAULT_ENEMIES = 6;              // врагов на карте по умолчанию (MAP_DEFAULT в game.js)
 
-/** Уровень из базы (Redis → Postgres → JSON), как его видит админка. */
-function cq_level(int $level): ?array {
+/** Уровень языка из базы (Redis → Postgres → JSON), как его видит админка. */
+function cq_level(int $level, string $lang = 'go'): ?array {
     if ($level < 1 || $level > 100) return null;
-    $data = cached_read_pixelgame_level($level);
+    $data = cached_read_pixelgame_level($level, $lang);
     return (is_array($data) && !empty($data['chests']) && is_array($data['chests'])) ? $data : null;
 }
 
-/** Вопросы для боёв: [id => вопрос]. */
-function cq_monster_questions(): array {
-    $data = cached_read_pixelgame_monster_questions();
+/** Вопросы для боёв языка: [id => вопрос]. */
+function cq_monster_questions(string $lang = 'go'): array {
+    $data = cached_read_pixelgame_monster_questions($lang);
     $out = [];
     foreach ((array)($data['questions'] ?? []) as $q) {
         if (is_array($q) && isset($q['id'], $q['options'], $q['correct']) && count((array)$q['options']) >= 2) {

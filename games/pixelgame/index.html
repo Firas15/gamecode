@@ -60,19 +60,51 @@
   </div>
 </div>
 
+<div id="screen-lang" class="screen">
+  <div class="levels-bg">
+    <div class="scanlines"></div>
+    <div class="levels-wrap">
+      <div class="levels-header">
+        <div class="levels-title pixel-text">[ ВЫБОР ЯЗЫКА ]</div>
+        <div class="levels-sub pixel-text">Все вопросы будут на этом языке</div>
+      </div>
+      <!-- цвета — как у языков в разделе «Теория» -->
+      <div class="lang-grid">
+        <button type="button" class="lang-card" data-lang="python" style="--lang:#f5d800">
+          <span class="lang-logo pixel-text">Python</span>
+        </button>
+        <button type="button" class="lang-card" data-lang="cpp" style="--lang:#4a7dff">
+          <span class="lang-logo pixel-text">C++</span>
+        </button>
+        <button type="button" class="lang-card" data-lang="go" style="--lang:#00e5ff">
+          <span class="lang-logo pixel-text">Go</span>
+        </button>
+        <button type="button" class="lang-card" data-lang="cs" style="--lang:#b24bff">
+          <span class="lang-logo pixel-text">C#</span>
+        </button>
+      </div>
+      <button class="pixel-btn secondary" id="btn-lang-back">◄ НАЗАД</button>
+    </div>
+    <div class="corner corner-tl"></div>
+    <div class="corner corner-tr"></div>
+    <div class="corner corner-bl"></div>
+    <div class="corner corner-br"></div>
+  </div>
+</div>
+
 <div id="screen-levels" class="screen">
   <div class="levels-bg">
     <div class="scanlines"></div>
     <div class="levels-wrap">
       <div class="levels-header">
         <div class="levels-title pixel-text">[ ВЫБОР УРОВНЯ ]</div>
-        <div class="levels-sub pixel-text">Выбери миссию для прохождения</div>
+        <div class="levels-sub pixel-text">Язык: <span id="levels-lang" class="levels-lang">Go</span> · выбери миссию</div>
       </div>
       <div class="level-grid">
         <button class="level-card level-available level-accent-1" id="btn-level-1" data-level="1">
           <div class="level-num pixel-text">01</div>
           <div class="level-name pixel-text">УРОВЕНЬ 1</div>
-          <div class="level-desc">Основы Go — вывод и пакеты</div>
+          <div class="level-desc">Основы Go — вывод и структура программы</div>
           <div class="level-badge level-badge-open pixel-text">ДОСТУПЕН</div>
         </button>
         <button class="level-card level-available level-accent-2" id="btn-level-2" data-level="2">
@@ -133,14 +165,14 @@
               <div class="hg-icon"></div>
               <div class="hg-text">
                 <div class="hg-name pixel-text">СУНДУКИ С КОДОМ</div>
-                <div class="hg-desc">Подойди к сундуку и ответь на вопрос по языку программирования Go. При правильном ответе получаешь кусок финальной программы в инвентарь.</div>
+                <div class="hg-desc">Подойди к сундуку и ответь на вопрос по выбранному языку программирования: Python, C++, Go или C#. При правильном ответе получаешь кусок финальной программы в инвентарь.</div>
               </div>
             </div>
             <div class="how-goal">
               <div class="hg-icon"></div>
               <div class="hg-text">
                 <div class="hg-name pixel-text">ФИНИШ — ПОРТАЛ</div>
-                <div class="hg-desc">Собери все 5 частей и добеги до компьютера. Там собери Go-программу из частей и запусти её.</div>
+                <div class="hg-desc">Собери все 5 частей и добеги до компьютера. Там собери программу из частей и запусти её.</div>
               </div>
             </div>
           </div>

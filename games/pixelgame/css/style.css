@@ -224,6 +224,7 @@ body {
 .corner-bl { bottom:14px; left:14px;  border-width:0 0 2px 2px; }
 .corner-br { bottom:14px; right:14px; border-width:0 2px 2px 0; }
 
+#screen-lang.active,
 #screen-levels.active {
   display: block;
   overflow-y: auto;
@@ -604,14 +605,10 @@ body {
   #hud-hp { order: 2; }
   #hud-score { order: 3; }
   #hud-pts { order: 4; }
-  #hud-status { order: 5; }
-  #hud-level {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    pointer-events: none;
-  }
+  /* язык и уровень — в общем ряду после очков: по центру поверх ряда
+     надпись «C# УРОВЕНЬ 1» наезжала на очки */
+  #hud-level { order: 5; pointer-events: none; }
+  #hud-status { order: 6; }
 }
 
 #game-canvas {
@@ -780,6 +777,9 @@ body {
 .slot-content { min-width:0; }
 .slot-label { color:#ffd600; font-size:11px; margin-bottom:6px; }
 .slot-code { font-family:'Courier New',monospace; font-size:14px; color:#39ff14; line-height:1.7; }
+/* отступы в коде видны: в Python они — часть программы */
+.slot-code { white-space: pre-wrap; }
+.slot-code, .assembly-preview { tab-size: 4; }
 .assembly-preview {
   min-height:460px; margin:0;
   background:rgba(2,6,12,0.92); border:1px solid rgba(57,255,20,0.16);
@@ -993,6 +993,57 @@ body {
   .boot-ov::before, .bl-glitched .bl-text, .bl-glitched .bl-dots, .boot-shake .boot-scr, .boot-ghost.on { animation: none; }
 }
 
+/* ═══ ВЫБОР ЯЗЫКА ═══
+   Цвет карточки — переменная --lang в разметке (как у языков в «Теории»):
+   Python #f5d800, C++ #4a7dff, Go #00e5ff, C# #b24bff. */
+.lang-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+.lang-card {
+  --lang: var(--cyan);
+  position: relative;
+  display: flex; align-items: center; justify-content: center;
+  min-height: 170px;
+  padding: 20px 8px;
+  background: rgba(0,0,0,0.45);
+  border: 2px solid color-mix(in srgb, var(--lang) 50%, transparent);
+  color: var(--lang);
+  font-family: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s, box-shadow 0.2s, transform 0.15s;
+}
+.lang-card::before {             /* полоска сверху — цвет языка */
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px;
+  background: var(--lang);
+}
+.lang-logo {
+  font-size: 24px; line-height: 1;
+  color: inherit;
+  text-shadow: 3px 3px 0 color-mix(in srgb, var(--lang) 30%, transparent);
+  transition: text-shadow 0.2s;
+}
+/* наведение — как кнопка «[ ИГРАТЬ ]» на карточке игры: заливка цветом языка, тёмный текст */
+.lang-card:hover, .lang-card:focus-visible {
+  outline: none;
+  background: var(--lang);
+  border-color: var(--lang);
+  color: var(--bg);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--lang) 45%, transparent);
+}
+.lang-card:hover .lang-logo, .lang-card:focus-visible .lang-logo { text-shadow: none; }
+.lang-card:active { transform: scale(0.98); }
+.levels-lang { --lang: var(--cyan); color: var(--lang); }
+.hud-lang { margin-right: 6px; }
+@media (max-width: 380px) {
+  .lang-grid { gap: 10px; }
+  .lang-card { min-height: 150px; }
+  .lang-logo { font-size: 21px; }
+}
+
 /* ═══ ВЫБОР УРОВНЯ: на ПК крупнее (телефон — как было) ═══ */
 @media (min-width: 761px) {
   .levels-wrap { max-width: 1040px; padding: 64px 32px 80px; gap: 36px; }
@@ -1007,5 +1058,10 @@ body {
   .level-name { font-size: 16px; letter-spacing: 2px; }
   .level-desc { font-size: 14px; line-height: 1.7; }
   .level-badge { font-size: 10px; padding: 6px 12px; }
-  #btn-levels-back { font-size: 13px; padding: 16px 30px; }
+  #btn-levels-back,
+  #btn-lang-back { font-size: 13px; padding: 16px 30px; }
+  #screen-lang .levels-wrap { max-width: 1200px; }
+  .lang-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+  .lang-card { min-height: 280px; }
+  .lang-logo { font-size: clamp(22px, 3vw, 40px); }
 }

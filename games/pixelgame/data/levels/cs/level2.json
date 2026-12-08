@@ -1,0 +1,117 @@
+{
+  "level": 2,
+  "title": "Level 2: Переменные и типы данных",
+  "chests": [
+    {
+      "id": 1,
+      "question": "Какой тип получит переменная x?",
+      "code": "var x = 10;",
+      "options": [
+        "double",
+        "int",
+        "long",
+        "object"
+      ],
+      "correct": 1,
+      "hint": "var — компилятор сам выводит тип по значению. Целый литерал без суффикса — int.",
+      "reward": {
+        "label": "Объявление переменных",
+        "code": "using System;\n\nclass Program\n{\n    static void Main()\n    {\n        int gold = 100;"
+      }
+    },
+    {
+      "id": 2,
+      "question": "Что произойдёт при компиляции этого кода?",
+      "code": "int hp;\nConsole.WriteLine(hp);",
+      "options": [
+        "Выведет 0",
+        "Выведет null",
+        "Ошибка: переменная не получила значение",
+        "Выведет случайное число"
+      ],
+      "correct": 2,
+      "hint": "Локальную переменную в C# нужно присвоить до первого чтения, иначе ошибка CS0165.",
+      "reward": {
+        "label": "Строки и вывод",
+        "code": "        string playerName = \"Knight\";\n        Console.WriteLine(\"Игрок: \" + playerName);"
+      }
+    },
+    {
+      "id": 3,
+      "question": "Какая строка НЕ скомпилируется?",
+      "code": "",
+      "options": [
+        "int age = 20;",
+        "var age = 20;",
+        "long age = 20;",
+        "int age = 20.5;"
+      ],
+      "correct": 3,
+      "hint": "Дробное число (double) нельзя неявно положить в int — данные потерялись бы.",
+      "reward": {
+        "label": "Константа",
+        "code": "        const int MaxLevel = 100;"
+      }
+    },
+    {
+      "id": 4,
+      "question": "Что произойдёт при попытке изменить константу?",
+      "code": "const int MaxHp = 100;\nMaxHp = 200;",
+      "options": [
+        "MaxHp станет 200",
+        "Исключение во время выполнения",
+        "Ошибка компиляции",
+        "Присваивание проигнорируется"
+      ],
+      "correct": 2,
+      "hint": "Значение const фиксируется при компиляции, присвоить ему новое нельзя.",
+      "reward": {
+        "label": "Числа с плавающей точкой",
+        "code": "        double mana = 75.5;"
+      }
+    },
+    {
+      "id": 5,
+      "question": "Что выведет программа?",
+      "code": "int a = 7;\nint b = 2;\nConsole.WriteLine(a / b);",
+      "options": [
+        "3.5",
+        "3",
+        "4",
+        "Ошибка"
+      ],
+      "correct": 1,
+      "hint": "Деление двух int даёт int: дробная часть отбрасывается.",
+      "reward": {
+        "label": "Финальный вывод",
+        "code": "        Console.WriteLine($\"Gold: {gold}\");\n        Console.WriteLine($\"Mana: {mana}\");\n    }\n}"
+      }
+    }
+  ],
+  "final": {
+    "output": "Игрок: Knight\nGold: 100\nMana: 75.5",
+    "summary": "Все пять фрагментов собираются в C#-программу с переменными разных типов: int, string, const и double.",
+    "explain": [
+      {
+        "title": "1. Целые числа",
+        "text": "Переменная <b>gold</b> типа <b>int</b> хранит золото игрока."
+      },
+      {
+        "title": "2. Строки",
+        "text": "Переменная <b>playerName</b> типа <b>string</b> склеивается с текстом через <b>+</b>."
+      },
+      {
+        "title": "3. Константы",
+        "text": "<b>const int MaxLevel</b> — значение, которое нельзя изменить."
+      },
+      {
+        "title": "4. Double",
+        "text": "Переменная <b>mana</b> типа <b>double</b> хранит дробное значение."
+      },
+      {
+        "title": "5. Интерполяция",
+        "text": "<b>$\"Gold: {gold}\"</b> подставляет значения переменных прямо в строку."
+      }
+    ]
+  }
+}

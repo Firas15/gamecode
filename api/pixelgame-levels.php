@@ -1,7 +1,8 @@
 <?php
 /**
  * Список уровней CodeQuest для меню игры
- * GET /api/pixelgame-levels.php → { levels: [{ level: 1, title: "Level 1: ..." }, ...] }
+ * GET /api/pixelgame-levels.php?lang=go|cs|python|cpp → { lang, levels: [{ level: 1, title: "Level 1: ..." }, ...] }
+ * У каждого языка свои уровни; без lang — Go.
  *
  * Только номер и название — без карт и вопросов. Источник тот же, что у
  * редактора в админке (PostgreSQL → Redis-кэш, фолбэк на JSON-файлы),
@@ -13,4 +14,5 @@ header('Cache-Control: no-store');
 
 require_once __DIR__ . '/../includes/db.php';
 
-echo json_encode(['levels' => cached_read_pixelgame_level_list()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+$lang = pixelgame_lang($_GET['lang'] ?? 'go');
+echo json_encode(['lang' => $lang, 'levels' => cached_read_pixelgame_level_list($lang)], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

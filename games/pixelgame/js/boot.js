@@ -4,7 +4,8 @@
    одну строку — её нужно «перезапустить» (кнопка, тап, Enter/R; или сама
    через 3 секунды). Тап/клавиша в обычный момент — ускорить загрузку.
 
-   Boot.start({ level, title (строка или функция), short }) → { finished, close(), abort() }
+   Boot.start({ level, title (строка или функция), short, tool }) → { finished, close(), abort() }
+     tool — строка про язык уровня («КОМПИЛЯТОР C#», «ИНТЕРПРЕТАТОР PYTHON»), toolColor — цвет языка;
      finished — промис: анимация доиграла (игру можно показывать);
      close()  — гасит экран «выключением кинескопа» поверх уже готовой игры;
      abort()  — убрать сразу (ошибка загрузки).
@@ -41,7 +42,7 @@ const Boot = (() => {
   // длина «точек» до статуса: на телефоне короче, чтобы рядом поместились ошибка и вирус
   function dotsBase() { return ov && ov.clientWidth < 600 ? 14 : 22; }
 
-  function start({ level, title, short }) {
+  function start({ level, title, short, tool, toolColor }) {
     ensure();
     if (run) run.cancel();
     linesEl.innerHTML = '';
@@ -65,10 +66,12 @@ const Boot = (() => {
       cancel() { cancelled = true; timers.forEach(clearTimeout); timers.clear(); },
     };
 
+    let tintNext = '';            // цвет текста следующей строки (строка языка)
     function addLine(cls) {
       const row = document.createElement('div');
       row.className = 'boot-line' + (cls ? ' ' + cls : '');
       row.innerHTML = '<span class="bl-text"></span><span class="bl-dots"></span><span class="bl-st"></span>';
+      if (tintNext) { row.querySelector('.bl-text').style.color = tintNext; tintNext = ''; }
       linesEl.appendChild(row);
       return row;
     }
@@ -178,7 +181,7 @@ const Boot = (() => {
         mem.querySelector('.bl-st').textContent = ' OK';
         snd('ok');
 
-        const lines = ['ПРОЦЕССОР', 'ДИСК C:', 'КОМПИЛЯТОР GO', 'ЛАБИРИНТ', 'СУНДУКИ С КОДОМ'];
+        const lines = ['ПРОЦЕССОР', 'ДИСК C:', String(tool || 'КОМПИЛЯТОР GO'), 'ЛАБИРИНТ', 'СУНДУКИ С КОДОМ'];
         // глюк сбивает одну строку при каждой загрузке — какую, решает случай
         const bad = 1 + (Math.random() * (lines.length - 1) | 0);
         for (let i = 0; i < lines.length; i++) {
@@ -189,6 +192,7 @@ const Boot = (() => {
             snd('ok');
             await sleep(120);
           }
+          if (i === 2 && toolColor) tintNext = String(toolColor);
           if (i === bad) await glitchedCheck(lines[i]);
           else await check(lines[i]);
           if (cancelled) return;

@@ -192,6 +192,7 @@ function gc_compute_score(string $gameId, array $payload, int $startedAt = 0, ar
         }
         return ['ok' => true, 'score' => cq_score($g), 'meta' => [
             'level'                 => (int)$g['level'],
+            'lang'                  => pixelgame_lang($g['lang'] ?? 'go'),
             'result'                => !empty($g['won']) ? 'win' : 'lose',
             'chests_opened'         => (int)$g['opened'],
             'total_chests'          => (int)$g['total_chests'],

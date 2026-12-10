@@ -57,9 +57,52 @@
   }
 
   const cache = {};
+  // Короткий банан: широкая дуга и два коричневых кончика.
+  const SHORT_BANANA = [
+    '........bb...',
+    '........bbd..',
+    '........oyd..',
+    '........oygo.',
+    '........oyhg.',
+    '.......oyhhg.',
+    '.......yhhgd.',
+    '......yhhygd.',
+    'bbooyyhhygod.',
+    'bbyyyygggod..',
+    '.ddggggooo...',
+    '..ddoooo.....',
+  ];
+  const SHORT_COLORS = { b: '#9b6b3f', d: '#704b2b', o: '#bd861e', g: '#dca611', y: '#f5d529', h: '#fff168' };
+  const LONG_BANANA = [
+    '..............bd',
+    '..............bd',
+    '..............vo',
+    '.............yvv',
+    '............yhgo',
+    '...........yhhgo',
+    '..........yhhggo',
+    '........yyhhggoo',
+    'byyyyyyyhhhggooy',
+    'dohhhhhhhhgggoy.',
+    'dogggyyyygggoy..',
+    'yogooooooooyy...',
+    '.yyggggggyyy....',
+    '..yyyyyyyyy.....',
+  ];
+  const LONG_COLORS = { b: '#96550b', d: '#6a3b09', v: '#9a9e25', o: '#ce9311', g: '#e9ad04', y: '#f7d20b', h: '#fff137' };
   /** Спрайт фрукта: массив 16×16 цветов (null — пусто) */
   function sprite(kind) {
     if (cache[kind]) return cache[kind];
+    if (kind === 'banana-short' || kind === 'banana-long') {
+      const short = kind === 'banana-short';
+      const rows = short ? SHORT_BANANA : LONG_BANANA;
+      const colors = short ? SHORT_COLORS : LONG_COLORS;
+      const px = [];
+      rows.forEach((row, y) => [...row].forEach((key, x) => {
+        if (key !== '.') px.push([x + (short ? 2 : 0), y + (short ? 3 : 1), colors[key]]);
+      }));
+      return (cache[kind] = { px, extra: [] });
+    }
     const f = FRUIT[kind] || FRUIT.apple, inside = SHAPE[kind] || SHAPE.apple;
     const px = [];
     for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
@@ -100,12 +143,13 @@
   function create(canvas) {
     canvas.width = W; canvas.height = H;
     const g = canvas.getContext('2d');
-    const s = { kind: null, cover: false, x: W, tx: FX, cb: null, scanTill: 0, belt: 0, moving: false, flash: 0 };
+    const s = { kind: null, cover: false, x: W, tx: FX, cb: null, scanTill: 0, belt: 0, moving: false, flash: 0, lab: false, reduced: false };
     let now = performance.now(), raf = 0;
 
     function rect(x, y, w, h, c) { g.fillStyle = c; g.fillRect(x, y, w, h); }
 
     function update(dt) {
+      if (s.lab && !s.reduced && !s.kind && !s.cover) s.belt += dt * .008;
       if ((s.kind || s.cover) && s.x !== s.tx) {
         const step = dt * 0.05;
         s.x = s.x < s.tx ? Math.min(s.tx, s.x + step) : Math.max(s.tx, s.x - step);
@@ -163,10 +207,17 @@
 
       // луч ходит сверху вниз по фрукту
       if (now < s.scanTill) {
-        const y = 6 + Math.floor(now / 45) % 20;
+        const y = s.reduced ? 17 : 6 + Math.floor(now / 45) % 20;
         rect(2, y, W - 4, 1, 'rgba(0,229,255,.75)');
         rect(2, y - 1, W - 4, 1, 'rgba(0,229,255,.25)');
         rect(2, y + 1, W - 4, 1, 'rgba(0,229,255,.25)');
+        if (s.lab && (s.kind || s.cover)) {
+          rect(FX - 2, FY - 2, 20, 1, '#7af3ff');
+          rect(FX - 2, FY - 4, 1, 5, '#7af3ff');
+          rect(FX + 17, FY - 4, 1, 5, '#7af3ff');
+          rect(FX - 3, FY + 2, 1, 14, '#7af3ff');
+          rect(FX - 5, FY + 15, 5, 1, '#7af3ff');
+        }
       }
     }
 
@@ -183,10 +234,12 @@
     return {
       fit(sc) { canvas.style.width = W * sc + 'px'; canvas.style.height = H * sc + 'px'; },
       show(kind, cb, covered) { s.kind = kind; s.cover = !!covered; s.x = W; s.tx = FX; s.cb = cb || null; },
+      snap(kind) { s.kind = kind; s.cover = false; s.x = s.tx = FX; s.cb = null; s.moving = false; },
       reveal(kind) { s.kind = kind; s.cover = false; s.flash = now + 400; },
       out(cb) { if (!s.kind && !s.cover) { if (cb) cb(); return; } s.tx = -18; s.cb = cb || null; },
       clear() { s.kind = null; s.cover = false; s.cb = null; s.scanTill = 0; },
       scan(ms) { s.scanTill = now + (ms || 1200); },
+      lab(on, reduced = false) { s.lab = on; s.reduced = reduced; },
       /** Нарисовать кадр сразу (для проверок в фоновой вкладке) */
       draw(dt) { now = performance.now(); update(dt || 16); render(); },
       get state() { return { kind: s.kind, cover: s.cover, x: s.x, tx: s.tx }; },

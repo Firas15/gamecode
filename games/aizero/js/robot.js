@@ -263,6 +263,10 @@
       el.classList.remove('typed');
       el.classList.add('show');
       place(el);
+      if (o.instant) {
+        typedAll();
+        return;
+      }
       let i = 0;
       typeTimer = setInterval(() => {
         if (i >= text.length) { typedAll(); return; }
@@ -369,7 +373,7 @@
       }
       sfxPoke();
       set('scared', 350);
-      setTimeout(() => { if (s.mode === 'on' && s.emo !== 'sleep') say(lines[Math.floor(Math.random() * lines.length)], { emotion: 'hello', ms: 1800 }); }, 380);
+      setTimeout(() => { if (s.mode === 'on' && s.emo !== 'sleep' && !talk) say(lines[Math.floor(Math.random() * lines.length)], { emotion: 'hello', ms: 1800 }); }, 380);
     }
     canvas.addEventListener('pointerdown', onTap);
 

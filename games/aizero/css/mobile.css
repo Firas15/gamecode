@@ -148,6 +148,23 @@
   .eye-body { height: 68px; }
   .task { min-height: 62px; gap: 4px; }
   .l1-wire { gap: 46px; }
+  .l2-panel { font-size: 8px; gap: 6px; }
+  .l2-workbench { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+  .l2-stock-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .l2-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .l2-crate { flex-wrap: wrap; gap: 0 3px; }
+  .l2-crate small { line-height: 1.3; }
+  .l2-stock .l2-crate { display: grid; justify-items: center; place-content: center; padding: 3px 1px; min-height: 74px; text-align: center; }
+  .l2-stock .l2-crate .l2-fruit { width: 43px; height: 43px; }
+  .l2-crate .hunt-scanned { position: absolute; top: 4px; right: 4px; }
+  .hunt-equipment { width: 115px; }
+  .hunt-bins { font-size: 4.5px; }
+  .hunt-wire { left: 18%; width: 64%; top: 180px; }
+  .hunt-readout { padding: 4px; }
+  .hunt-readout > div { flex-wrap: wrap; }
+  .hunt-readout > div:first-child .l2-fruit { width: 34px; height: 34px; }
+  .hunt-sample-fruit { padding: 4px; }
+  .hunt-sample .hunt-specimen .l2-fruit { width: 100%; }
 
   /* таблица данных — панель снизу; открывается кнопкой «ТАБЛИЦА», закрывается касанием */
   .dtable {

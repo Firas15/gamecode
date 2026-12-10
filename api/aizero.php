@@ -86,7 +86,8 @@ if ($action === 'finish') {
     if ($ms < aiz_play_min_ms($level)) gc_game_fail('Слишком быстро', 409);
     $r = aiz_close($runId, $g, 'win', $ms);
     if (isset($r['error'])) gc_game_fail($r['error'], 500);
-    gc_game_out(['ok' => true, 'level' => (int)$g['level']] + $r);
+    $summary = $level === 2 ? ['summary' => aiz_play_summary($level, $g['play'])] : [];
+    gc_game_out(['ok' => true, 'level' => $level] + $summary + $r);
 }
 
 // ---------- ушёл с уровня ----------

@@ -157,12 +157,16 @@ function aiz_l1_exam_item(array $st): ?array {
  * 3 за другой цвет. Цвет весомее — у разных фруктов он почти всегда разный,
  * а там, где одинаковый (банан и лимон), решают вес и размер.
  */
+function aiz_l1_distance(array $a, array $b): float {
+    return abs($a['weight'] - $b['weight']) / 60
+        + abs($a['size'] - $b['size']) / 4
+        + ($a['color'] === $b['color'] ? 0 : 3);
+}
+
 function aiz_l1_predict(array $st, array $m): array {
     $best = -1; $bd = INF;
     foreach ($st['objs'] as $i => $o) {
-        $d = abs($o['m']['weight'] - $m['weight']) / 60
-           + abs($o['m']['size'] - $m['size']) / 4
-           + ($o['m']['color'] === $m['color'] ? 0 : 3);
+        $d = aiz_l1_distance($o['m'], $m);
         if ($d < $bd) { $bd = $d; $best = $i; }
     }
     $o = $st['objs'][$best]['m'];

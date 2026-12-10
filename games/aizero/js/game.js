@@ -112,7 +112,7 @@
   const PALETTE = ['#00e5ff', '#39ff14', '#f5d800', '#ff8c1a', '#ff4d6d', '#b24bff'];
   const LEVELS = [
     'ПРОБУЖДЕНИЕ',
-    'СЕНСОРЫ',
+    'ОХОТА ЗА ОБРАЗЦАМИ',
     'ПРОПУСКИ',
     'ВЫБРОСЫ',
     'ДУБЛИ',
@@ -125,7 +125,7 @@
 
   // Паспорт навыков: за каждый пройденный уровень НУЛИК получает навык
   const SKILLS = [
-    'УЧУСЬ НА ДАННЫХ', 'ВИЖУ ПРИЗНАКИ', 'ЧИНЮ ПРОПУСКИ', 'ЛОВЛЮ ВЫБРОСЫ', 'УБИРАЮ ДУБЛИ',
+    'УЧУСЬ НА ДАННЫХ', 'ПОДБОР ОБУЧАЮЩИХ ПРИМЕРОВ', 'ЧИНЮ ПРОПУСКИ', 'ЛОВЛЮ ВЫБРОСЫ', 'УБИРАЮ ДУБЛИ',
     'ДЕРЖУ БАЛАНС', 'ВЫРАВНИВАЮ МАСШТАБ', 'ПРОВЕРЯЮСЬ ЧЕСТНО', 'ПРОВОЖУ ГРАНИЦУ', 'СДАЛ ЭКЗАМЕН',
   ];
   // «Память НУЛИКА» — короткая теория уровня (HTML: тексты наши, не от игрока)
@@ -139,6 +139,14 @@
         'Обученная модель получает признаки нового объекта и ищет самые похожие примеры. Так работает <b>метод ближайших соседей</b> (kNN).',
         'Банан и лимон оба жёлтые: по одному признаку их не различить. Нужно <b>несколько признаков</b>.',
         'Модель знает только то, что было в данных. Объект, которого не было в выборке, она <b>не узнает</b>.',
+      ],
+    },
+    2: {
+      title: 'ПРИМЕРЫ, КОТОРЫХ НЕ ХВАТАЛО',
+      lines: [
+        'По ошибке можно понять, <b>какого примера не хватает</b> в учебной выборке.',
+        'Короткий банан помог узнать похожие бананы. Понадобился и крупный лимон, чтобы НУЛИК снова различал оба фрукта.',
+        'После обучения проверь и старые ошибки, и <b>новые примеры</b>.',
       ],
     },
   };
@@ -571,6 +579,9 @@
     const alive = () => my === token && screen === 'game';
     return {
       bot: levelBot, scanner, sfx, beep, noise, toast,
+      fruitPic,
+      stage: stageEl,
+      scan: $('scan'),
       work: $('work'),
       alive,
       later(fn, ms) { setTimeout(() => { if (alive()) fn(); }, ms); },
@@ -679,6 +690,11 @@
     $('r-title').textContent = r.completed && last ? 'ИГРА ПРОЙДЕНА!' : 'УРОВЕНЬ ПРОЙДЕН';
     $('r-sub').textContent = `${level.id}. ${level.name}`;
     $('r-skill').innerHTML = `${r.first_win === false ? 'НАВЫК' : 'НОВЫЙ НАВЫК'}: <b style="color:${level.color}">${esc(SKILLS[level.id - 1])}</b>`;
+    const showSummary = level.id === 2 && Array.isArray(r.summary?.samples);
+    $('r-summary').classList.toggle('hidden', !showSummary);
+    if (showSummary) {
+      $('r-summary').textContent = `ВЕРНО: ${r.summary.correct}/6 · УЧЕБНЫЕ МЕСТА: ${r.summary.samples.length}/2`;
+    }
     $('r-memory').innerHTML = memoryHtml(level.id);
     $('r-memory').classList.toggle('hidden', !MEMORY[level.id]);
     $('r-passport').innerHTML = passportHtml(Math.max(done, level.id), level.id);

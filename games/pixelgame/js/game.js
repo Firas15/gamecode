@@ -676,12 +676,20 @@ const ctx    = canvas.getContext('2d');
 // Offscreen для тени (lighting)
 const lightCanvas = document.createElement('canvas');
 const lctx        = lightCanvas.getContext('2d');
+const desktopPointer = window.matchMedia('(pointer: fine)');
+const DESKTOP_MAP_ZOOM = 1.75;
 
 function resizeCanvas() {
   const hudH = document.getElementById('hud').offsetHeight || 56;
+  const width = window.innerWidth;
+  const height = Math.max(1, window.innerHeight - hudH);
+  const zoom = desktopPointer.matches ? DESKTOP_MAP_ZOOM : 1;
+
   canvas.style.top = hudH + 'px';
-  canvas.width  = window.innerWidth;
-  canvas.height = window.innerHeight - hudH;
+  canvas.style.width = width + 'px';
+  canvas.style.height = height + 'px';
+  canvas.width  = Math.max(1, Math.round(width / zoom));
+  canvas.height = Math.max(1, Math.round(height / zoom));
   lightCanvas.width  = canvas.width;
   lightCanvas.height = canvas.height;
 }
@@ -1201,33 +1209,33 @@ function drawFinish(cam) {
 // ИГРОК
 function drawPlayer(cam) {
   const currentImg = playerSprites[animState.lastDirection];
-  
-  if (!currentImg || !currentImg.complete) return;
+  if (!currentImg?.complete || !currentImg.naturalWidth) return;
 
-  // Координаты на экране
   const sx = state.player.x - cam.x;
   const sy = state.player.y - cam.y;
 
   if (sx < -TILE || sy < -TILE || sx > canvas.width + TILE || sy > canvas.height + TILE) return;
 
-  // АВТОМАТИЧЕСКИЙ РАСЧЕТ РАЗМЕРА КАДРА ИЗ ТВОЕЙ КАРТИНКИ
-  const spriteWidth = currentImg.width / animState.frameCount; 
-  const spriteHeight = currentImg.height; // Высота файла — это и есть высота кадра
-
-  // Рассчитываем, откуда именно в файле вырезать текущий кадр
-  const sourceX = animState.currentFrame * spriteWidth;
-  const sourceY = 0;
-
   // Эффект мерцания при уроне
   if (state.invincible > 0 && Math.floor(Date.now() / 100) % 2 === 0) return;
 
-  // Отрисовка
+  const frameWidth = currentImg.naturalWidth / animState.frameCount;
+  const frameHeight = currentImg.naturalHeight;
+  const scale = TILE / Math.max(frameWidth, frameHeight);
+  const width = frameWidth * scale;
+  const height = frameHeight * scale;
+  // Общая точка опоры для всех ракурсов и кадров шага.
+  const centerX = sx + TILE / 2;
+  const feetY = sy + TILE;
+
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath();
+  ctx.ellipse(centerX, feetY - 2, 11, 3, 0, 0, Math.PI * 2);
+  ctx.fill();
   ctx.drawImage(
     currentImg,
-    sourceX, sourceY,            // Координаты начала кадра в файле png
-    spriteWidth, spriteHeight,    // Реальный размер кадра в файле png
-    sx, sy,                       // Координаты рисования на экране
-    TILE, TILE                    // Финальный размер персонажа в игре (48х48)
+    animState.currentFrame * frameWidth, 0, frameWidth, frameHeight,
+    centerX - width / 2, feetY - height, width, height
   );
 }
 

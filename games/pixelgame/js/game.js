@@ -102,6 +102,9 @@ const Audio = (() => {
   }
 
   return {
+    context() {
+      try { return getCtx(); } catch { return null; }
+    },
     // Открытие сундука
     chest: () => { beep(440,0.08,'square',0.12); beep(660,0.12,'square',0.12,0.09); beep(880,0.2,'sine',0.1,0.2); },
     // Правильный ответ
@@ -422,7 +425,7 @@ function handleLevelLoadError(levelNumber, error) {
 
 // СОСТОЯНИЕ
 const state = {
-  hp:5, maxHp:5, score:0, totalChests:0,
+  hp:5, maxHp:5, mapDamage:0, score:0, totalChests:0,
   lang:'go', currentLevel:1, levelData:null, monsterQuestions:null,
   availableMonsterQuestionIds:[],
   inventory:[], keys:{},
@@ -457,7 +460,7 @@ async function cqApi(action, extra) {
   const res = await fetch(CQ_API, {
     method: 'POST', credentials: 'same-origin', cache: 'no-store',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(Object.assign({ action, run_id: cqRun.run_id, run_token: cqRun.run_token }, extra || {})),
+    body: JSON.stringify(Object.assign({ action, mapDamage: state.mapDamage, run_id: cqRun.run_id, run_token: cqRun.run_token }, extra || {})),
   });
   let data = null;
   try { data = await res.json(); } catch (e) { /* не JSON */ }
@@ -478,6 +481,7 @@ async function cqAnswer(action, extra) {
 function cqServerError(e) {
   console.error(e);
   state.gameActive = false;
+  GlitchBalls.reset();
   cancelAnimationFrame(state.animFrame);
   hideDialog('dialog-question');
   hideDialog('dialog-battle');
@@ -662,6 +666,7 @@ function hideConfirm() {
 }
 
 function goToMainMenu() {
+  GlitchBalls.reset();
   state.gameActive = false;
   cancelAnimationFrame(state.animFrame);
   hideDialog('dialog-question');
@@ -718,6 +723,8 @@ function showScreen(n) {
 
 // INIT MAP 
 function initMap() {
+  GlitchBalls.reset();
+  state.mapDamage = 0;
   state.enemies=[]; state.chests=[]; state.traps=[];
   state.openedChests.clear(); state.defeatedEnemies.clear();
   state.explored.clear();
@@ -729,14 +736,16 @@ function initMap() {
       else if (ch==='C' && ci<state.totalChests) {
         state.chests.push({x:px,y:py,id:`c${ci}`,qIdx:ci,open:false}); ci++;
       } else if (ch==='E') {
-        state.enemies.push({
+        const enemy = {
           x:px, y:py, id:`e${ei}`, type:ei%3,
           frame:0, frameTimer:0, moveTimer:0,
           dx:0, dy:0, defeated:false, questionId:null,
           // Агрессия
           aggroed:false, aggroTimer:0,
           homeX:px, homeY:py,  // точка патруля
-        }); ei++;
+        };
+        GlitchBalls.initEnemy(enemy, ei++);
+        state.enemies.push(enemy);
       } else if (ch==='X') { state.traps.push({x:px,y:py}); }
       else if (ch==='F') { state.finish.x=px; state.finish.y=py; }
     }
@@ -946,7 +955,7 @@ function drawChests(cam) {
 
 
 // ВРАГИ
-const AGGRO_RANGE   = TILE * 4.5;  // дистанция агра
+const AGGRO_RANGE   = TILE * 6;  // дистанция агра
 const DEAGGRO_RANGE = TILE * 7;    // дистанция сброса агра
 const ENEMY_SPEED   = 120;         // скорость при преследовании
 const PATROL_SPEED  = 65;          // скорость патруля
@@ -984,6 +993,7 @@ function updateEnemyAI(e, dt) {
     e.aggroed=false;
   }
 
+  if (e.charge) return;
   if (e.aggroed) {
     // Преследование игрока
     const angle=Math.atan2(py-ey,px-ex);
@@ -1167,7 +1177,9 @@ function drawEnemies(cam) {
     // Тень
     ctx.fillStyle='rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(sx+TILE/2,sy+TILE-3,11,4,0,0,Math.PI*2); ctx.fill();
 
-    drawMonster(ctx,sx,sy,e.type,e.frame,e.aggroed,e.showAlert,t);
+    const kick = 5 * Math.sin(e.recoil / 180 * Math.PI);
+    drawMonster(ctx, sx + (e.kickX || 0) * kick, sy + (e.kickY || 0) * kick,
+      e.type, e.frame, e.aggroed, e.showAlert, t);
 
     // Знак ! при обнаружении
     if (e.showAlert) {
@@ -1224,7 +1236,7 @@ function drawPlayer(cam) {
   if (sx < -TILE || sy < -TILE || sx > viewport.width + TILE || sy > viewport.height + TILE) return;
 
   // Эффект мерцания при уроне
-  if (state.invincible > 0 && Math.floor(Date.now() / 100) % 2 === 0) return;
+  if (!GlitchBalls.flashing && state.invincible > 0 && Math.floor(state.invincible / 100) % 2 === 0) return;
 
   const frameWidth = currentImg.naturalWidth / animState.frameCount;
   const frameHeight = currentImg.naturalHeight;
@@ -1241,12 +1253,11 @@ function drawPlayer(cam) {
   ctx.beginPath();
   ctx.ellipse(centerX, feetY - 2, 11, 3, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.drawImage(
-    currentImg,
-    animState.currentFrame * frameWidth, 0, frameWidth, frameHeight,
-    Math.round((centerX - width / 2) * pixels) / pixels,
-    Math.round((feetY - height) * pixels) / pixels, width, height
-  );
+  const x = Math.round((centerX - width / 2) * pixels) / pixels;
+  const y = Math.round((feetY - height) * pixels) / pixels;
+  const sourceX = animState.currentFrame * frameWidth;
+  ctx.drawImage(currentImg, sourceX, 0, frameWidth, frameHeight, x, y, width, height);
+  GlitchBalls.distort(currentImg, sourceX, frameWidth, frameHeight, x, y, width, height);
 }
 
 // МИНИ-КАРТА
@@ -1317,19 +1328,20 @@ function movePlayer(dt) {
 function checkInteractions() {
   const p=state.player,cx=p.x+TILE/2,cy=p.y+TILE/2;
   state.chests.forEach(ch=>{
-    if(ch.open) return;
+    if(!state.gameActive || ch.open) return;
     if(Math.hypot(cx-(ch.x+TILE/2),cy-(ch.y+TILE/2))<TILE*1.1) openChest(ch);
   });
-  if(state.invincible<=0){
+  if(state.gameActive && state.invincible<=0){
     state.enemies.forEach(e=>{
-      if(e.defeated) return;
+      if(!state.gameActive || e.defeated) return;
       if(Math.hypot(cx-(e.x+TILE/2),cy-(e.y+TILE/2))<TILE*0.8) startBattle(e);
     });
     state.traps.forEach(t=>{
+      if(!state.gameActive || state.invincible > 0) return;
       if(Math.hypot(cx-(t.x+TILE/2),cy-(t.y+TILE/2))<TILE*0.6) triggerTrap();
     });
   }
-  if(state.score>=state.totalChests&&Math.hypot(cx-(state.finish.x+TILE/2),cy-(state.finish.y+TILE/2))<TILE) triggerFinish();
+  if(state.gameActive&&state.score>=state.totalChests&&Math.hypot(cx-(state.finish.x+TILE/2),cy-(state.finish.y+TILE/2))<TILE) triggerFinish();
 }
 
 // СУНДУК — вопрос выдаёт сервер, он же проверяет ответ и начисляет очки
@@ -1469,13 +1481,21 @@ function triggerTrap() {
   state.invincible=2500;
   Audio.damage(); const ov=document.createElement('div'); ov.className='trap-overlay'; document.body.appendChild(ov); setTimeout(()=>ov.remove(),400);
   const eff=Math.floor(Math.random()*3);
-  if(eff===0){loseHP(1);setStatus('БАГ! −1 HP!');}
+  if(eff===0){loseHP(1, 'trap');setStatus('БАГ! −1 HP!');}
   else if(eff===1){state.player.slow=3000;setStatus('БАГ! Замедление 3 сек!');}
   else{state.player.x=TILE;state.player.y=TILE;setStatus('ГЛИТЧ! Телепорт к старту!');}
 }
 
-function loseHP(n) {
-  state.hp=Math.max(0,state.hp-n); Audio.damage(); updateHUD();
+function loseHP(n, source = 'answer') {
+  if (source !== 'answer') state.mapDamage += n;
+  state.hp = Math.max(0, state.hp - n);
+  if (source === 'answer') Audio.damage();
+  updateHUD();
+  const heart = document.getElementById('hp-hearts').children[state.hp];
+  if (heart) {
+    heart.classList.add('do-heart-pop');
+    heart.onanimationend = () => heart.classList.remove('do-heart-pop');
+  }
   if(state.hp<=0){
     state.gameActive=false;
     cancelAnimationFrame(state.animFrame);
@@ -1488,6 +1508,7 @@ function loseHP(n) {
 }
 
 function triggerFinish() {
+  GlitchBalls.reset();
   state.gameActive=false; cancelAnimationFrame(state.animFrame); Audio.victory(); setTimeout(()=>showFinalScreen(),300);
 }
 
@@ -1856,19 +1877,23 @@ function refreshPixelgameLeaderboard() {
 // ИГРОВОЙ ЦИКЛ
 function gameLoop(ts) {
   const dt=Math.min(ts-state.lastTime,50); state.lastTime=ts;
-  if(state.invincible>0) state.invincible-=dt;
-
-  if(state.gameActive){
+  if(state.gameActive && !document.hidden){
+    if(state.invincible>0) state.invincible-=dt;
     movePlayer(dt);
     updatePlayerAnimation();
     state.enemies.forEach(e=>updateEnemyAI(e,dt));
     checkInteractions();
+    if (state.gameActive) GlitchBalls.tick(dt);
     updateCamera();
     updateFog();
+  } else if (state.hp === 0) {
+    GlitchBalls.tick(dt);
   }
+  GlitchBalls.sound();
 
   ctx.clearRect(0,0,viewport.width,viewport.height);
   const cam={x:state.camX,y:state.camY};
+  GlitchBalls.shake(cam);
   drawMap(cam);
   applyMapBloom();
   drawTraps(cam);
@@ -1877,9 +1902,10 @@ function gameLoop(ts) {
   drawEnemies(cam);
   drawPlayer(cam);
   drawLighting(cam);  // Туман войны поверх всего
+  GlitchBalls.draw(cam);
   drawMinimap();
 
-  state.animFrame=requestAnimationFrame(gameLoop);
+  if (screens.game.classList.contains('active')) state.animFrame=requestAnimationFrame(gameLoop);
 }
 
 // СТАРТ

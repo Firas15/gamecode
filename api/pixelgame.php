@@ -53,6 +53,21 @@ if ($action === 'start') {
 if (!is_array($g)) gc_game_fail('Партия не начата', 409);
 if (!empty($g['finished'])) gc_game_fail('Партия уже окончена', 409);
 
+// Ловушки и глюк-болы рассчитываются на карте в браузере. Передаётся
+// общий счётчик потерь за партию, поэтому повтор запроса не удваивает урон.
+$mapDamage = min(CQ_HP, (int)($body['mapDamage'] ?? 0));
+$previous = (int)($g['map_damage'] ?? 0);
+if ($mapDamage > $previous) {
+    $g['map_damage'] = $mapDamage;
+    $g['hp'] = max(0, $g['hp'] - ($mapDamage - $previous));
+    if ($g['hp'] === 0) {
+        $g['finished'] = true;
+        $g['won'] = false;
+    }
+    gc_game_save($runId, CQ_GAME_ID, $g);
+    if ($g['finished']) gc_game_out(['ok' => true, 'score' => 0] + cq_public_state($g));
+}
+
 $lang = pixelgame_lang($g['lang'] ?? 'go');
 $level = cq_level((int)$g['level'], $lang);
 if (!$level) gc_game_fail('Уровень не найден', 500);

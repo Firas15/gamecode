@@ -64,8 +64,7 @@ const GlitchBalls = (() => {
         } else {
           burst('hit', shot);
           hitAge = 0;
-          state.invincible = 1500;
-          loseHP(1, 'glitch');
+          state.player.slow = 3000;
         }
         return false;
       }
@@ -311,7 +310,7 @@ const GlitchBalls = (() => {
     const fade = 1 - hitAge / 230;
     ctx.save();
     ctx.globalAlpha = fade * 0.76;
-    for (const [color, side] of [['#21faff', -1], ['#ff244e', 1]]) {
+    for (const [color, side] of [['#21faff', -1], ['#8266ff', 1]]) {
       mask.fillStyle = color;
       mask.fillRect(0, 0, frameWidth, frameHeight);
       if (side > 0) ctx.drawImage(tint, x, y, w, h);
@@ -337,8 +336,8 @@ const GlitchBalls = (() => {
     if (hitAge < 320) {
       const radius = Math.max(viewport.width, viewport.height) / 2;
       const edge = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
-      edge.addColorStop(0.28, '#ff184000');
-      edge.addColorStop(1, '#ff184075');
+      edge.addColorStop(0.28, '#7355ff00');
+      edge.addColorStop(1, '#7355ff75');
       ctx.globalAlpha = 1 - hitAge / 320;
       ctx.fillStyle = edge;
       ctx.fillRect(0, 0, viewport.width, viewport.height);
@@ -348,9 +347,9 @@ const GlitchBalls = (() => {
     ctx.textAlign = 'center';
     const y = cy - 6 - 24 * Math.sqrt(hitAge / 740);
     ctx.fillStyle = '#090919';
-    ctx.fillText('−1 HP', cx + 1, y + 1);
-    ctx.fillStyle = '#ff5278';
-    ctx.fillText('−1 HP', cx, y);
+    ctx.fillText('ЗАМЕДЛЕНИЕ 3 С', cx + 1, y + 1);
+    ctx.fillStyle = '#a795ff';
+    ctx.fillText('ЗАМЕДЛЕНИЕ 3 С', cx, y);
     ctx.restore();
   }
 

@@ -678,6 +678,7 @@ const lightCanvas = document.createElement('canvas');
 const lctx        = lightCanvas.getContext('2d');
 const desktopPointer = window.matchMedia('(pointer: fine)');
 const DESKTOP_MAP_ZOOM = 1.75;
+const viewport = { width: 0, height: 0, scale: 1 };
 
 function resizeCanvas() {
   const hudH = document.getElementById('hud').offsetHeight || 56;
@@ -688,10 +689,16 @@ function resizeCanvas() {
   canvas.style.top = hudH + 'px';
   canvas.style.width = width + 'px';
   canvas.style.height = height + 'px';
-  canvas.width  = Math.max(1, Math.round(width / zoom));
-  canvas.height = Math.max(1, Math.round(height / zoom));
-  lightCanvas.width  = canvas.width;
-  lightCanvas.height = canvas.height;
+  // Камера работает в координатах карты, спрайты рисуем сразу в пикселях экрана.
+  const density = desktopPointer.matches ? Math.min(window.devicePixelRatio || 1, 2) : 1;
+  canvas.width = Math.max(1, Math.round(width * density));
+  canvas.height = Math.max(1, Math.round(height * density));
+  viewport.scale = zoom * density;
+  viewport.width = canvas.width / viewport.scale;
+  viewport.height = canvas.height / viewport.scale;
+  ctx.setTransform(viewport.scale, 0, 0, viewport.scale, 0, 0);
+  lightCanvas.width = Math.ceil(viewport.width);
+  lightCanvas.height = Math.ceil(viewport.height);
 }
 
 // ЭКРАНЫ
@@ -734,14 +741,14 @@ function initMap() {
       else if (ch==='F') { state.finish.x=px; state.finish.y=py; }
     }
   }
-  state.camX = state.player.x - canvas.width/2 + TILE/2;
-  state.camY = state.player.y - canvas.height/2 + TILE/2;
+  state.camX = state.player.x - viewport.width/2 + TILE/2;
+  state.camY = state.player.y - viewport.height/2 + TILE/2;
 }
 
 // КАМЕРА
 function updateCamera() {
-  const tx=state.player.x-canvas.width/2+TILE/2;
-  const ty=state.player.y-canvas.height/2+TILE/2;
+  const tx=state.player.x-viewport.width/2+TILE/2;
+  const ty=state.player.y-viewport.height/2+TILE/2;
   state.camX += (tx-state.camX)*0.09;
   state.camY += (ty-state.camY)*0.09;
 }
@@ -795,7 +802,7 @@ function drawLighting(cam) {
     const dist=Math.sqrt(dx*dx+dy*dy);
     if (dist>explRadius) return;
     const sx=ec*TILE-cam.x, sy=er*TILE-cam.y;
-    if (sx<-TILE||sy<-TILE||sx>canvas.width+TILE||sy>canvas.height+TILE) return;
+    if (sx<-TILE||sy<-TILE||sx>viewport.width+TILE||sy>viewport.height+TILE) return;
     // Полутьма для исследованного
     lctx.fillStyle='rgba(0,0,0,0.55)';
     lctx.fillRect(sx,sy,TILE+1,TILE+1);
@@ -843,7 +850,7 @@ function drawMap(cam) {
     for (let col = 0; col < COLS; col++) {
       if (MAP[row][col] === 'W') continue;
       const sx = col*TILE - cam.x, sy = row*TILE - cam.y;
-      if (sx < -TILE || sy < -TILE || sx > canvas.width+TILE || sy > canvas.height+TILE) continue;
+      if (sx < -TILE || sy < -TILE || sx > viewport.width+TILE || sy > viewport.height+TILE) continue;
       ctx.fillStyle = '#0a1119'; ctx.fillRect(sx, sy, TILE, TILE);
       const h = _hash(row, col);
       if (h < 50) {                               
@@ -864,7 +871,7 @@ function drawMap(cam) {
     for (let col = 0; col < COLS; col++) {
       if (MAP[row][col] !== 'W') continue;
       const sx = col*TILE - cam.x, sy = row*TILE - cam.y;
-      if (sx < -TILE || sy < -TILE - WALL_H || sx > canvas.width+TILE || sy > canvas.height+TILE+WALL_H) continue;
+      if (sx < -TILE || sy < -TILE - WALL_H || sx > viewport.width+TILE || sy > viewport.height+TILE+WALL_H) continue;
       const d = 0.30 + 0.70 * (row / (ROWS - 1));
       const up = row > 0       && MAP[row-1][col] !== 'W';
       const dn = row < ROWS-1  && MAP[row+1][col] !== 'W';
@@ -897,7 +904,7 @@ function drawMap(cam) {
 
 const _bloomCanvas = document.createElement('canvas');
 function applyMapBloom() {
-  const bw = canvas.width >> 1, bh = canvas.height >> 1;
+  const bw = viewport.width >> 1, bh = viewport.height >> 1;
   if (_bloomCanvas.width !== bw) _bloomCanvas.width = bw;
   if (_bloomCanvas.height !== bh) _bloomCanvas.height = bh;
   const bc = _bloomCanvas.getContext('2d');
@@ -906,7 +913,7 @@ function applyMapBloom() {
   ctx.globalCompositeOperation = 'lighter';
   ctx.imageSmoothingEnabled = true;
   ctx.globalAlpha = 0.30;
-  ctx.drawImage(_bloomCanvas, 0, 0, canvas.width, canvas.height);
+  ctx.drawImage(_bloomCanvas, 0, 0, viewport.width, viewport.height);
   ctx.globalAlpha = 1;
   ctx.imageSmoothingEnabled = false;
   ctx.globalCompositeOperation = 'source-over';
@@ -917,7 +924,7 @@ function drawChests(cam) {
   state.chests.forEach(ch=>{
     if (ch.open) return;
     const sx=ch.x-cam.x, sy=ch.y-cam.y;
-    if (sx<-TILE*2||sy<-TILE*2||sx>canvas.width+TILE||sy>canvas.height+TILE) return;
+    if (sx<-TILE*2||sy<-TILE*2||sx>viewport.width+TILE||sy>viewport.height+TILE) return;
     const t=Date.now(), glow=0.1+Math.sin(t/600)*0.07;
     // Ореол
     ctx.fillStyle=`rgba(255,214,0,${glow})`; ctx.beginPath(); ctx.arc(sx+TILE/2,sy+TILE/2,26,0,Math.PI*2); ctx.fill();
@@ -1155,7 +1162,7 @@ function drawEnemies(cam) {
   state.enemies.forEach(e=>{
     if (e.defeated) return;
     const sx=e.x-cam.x, sy=e.y-cam.y;
-    if (sx<-TILE*2||sy<-TILE*2||sx>canvas.width+TILE||sy>canvas.height+TILE) return;
+    if (sx<-TILE*2||sy<-TILE*2||sx>viewport.width+TILE||sy>viewport.height+TILE) return;
 
     // Тень
     ctx.fillStyle='rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(sx+TILE/2,sy+TILE-3,11,4,0,0,Math.PI*2); ctx.fill();
@@ -1182,7 +1189,7 @@ function drawEnemies(cam) {
 function drawTraps(cam) {
   state.traps.forEach(t=>{
     const sx=t.x-cam.x,sy=t.y-cam.y;
-    if(sx<-TILE*2||sy<-TILE*2||sx>canvas.width+TILE||sy>canvas.height+TILE) return;
+    if(sx<-TILE*2||sy<-TILE*2||sx>viewport.width+TILE||sy>viewport.height+TILE) return;
     const p=0.4+Math.sin(Date.now()/350)*0.35;
     ctx.fillStyle='rgba(0,0,0,0.75)'; ctx.fillRect(sx+4,sy+4,TILE-8,TILE-8);
     ctx.fillStyle=`rgba(255,77,109,${p*0.3})`; ctx.fillRect(sx+4,sy+4,TILE-8,TILE-8);
@@ -1214,7 +1221,7 @@ function drawPlayer(cam) {
   const sx = state.player.x - cam.x;
   const sy = state.player.y - cam.y;
 
-  if (sx < -TILE || sy < -TILE || sx > canvas.width + TILE || sy > canvas.height + TILE) return;
+  if (sx < -TILE || sy < -TILE || sx > viewport.width + TILE || sy > viewport.height + TILE) return;
 
   // Эффект мерцания при уроне
   if (state.invincible > 0 && Math.floor(Date.now() / 100) % 2 === 0) return;
@@ -1222,8 +1229,10 @@ function drawPlayer(cam) {
   const frameWidth = currentImg.naturalWidth / animState.frameCount;
   const frameHeight = currentImg.naturalHeight;
   const scale = TILE / Math.max(frameWidth, frameHeight);
-  const width = frameWidth * scale;
-  const height = frameHeight * scale;
+  // Округляем в физических пикселях, чтобы при движении не дрожали детали спрайта.
+  const pixels = viewport.scale;
+  const width = Math.round(frameWidth * scale * pixels) / pixels;
+  const height = Math.round(frameHeight * scale * pixels) / pixels;
   // Общая точка опоры для всех ракурсов и кадров шага.
   const centerX = sx + TILE / 2;
   const feetY = sy + TILE;
@@ -1235,13 +1244,14 @@ function drawPlayer(cam) {
   ctx.drawImage(
     currentImg,
     animState.currentFrame * frameWidth, 0, frameWidth, frameHeight,
-    centerX - width / 2, feetY - height, width, height
+    Math.round((centerX - width / 2) * pixels) / pixels,
+    Math.round((feetY - height) * pixels) / pixels, width, height
   );
 }
 
 // МИНИ-КАРТА
 function drawMinimap() {
-  const mw=130,mh=80,mx=canvas.width-mw-10,my=10;
+  const mw=130,mh=80,mx=viewport.width-mw-10,my=10;
   const scX=mw/(MAP[0].length*TILE), scY=mh/(MAP.length*TILE);
   ctx.fillStyle='rgba(6,10,20,0.88)'; ctx.fillRect(mx-2,my-2,mw+4,mh+4);
   ctx.strokeStyle='rgba(0,229,255,0.3)'; ctx.lineWidth=1; ctx.strokeRect(mx-2,my-2,mw+4,mh+4);
@@ -1857,7 +1867,7 @@ function gameLoop(ts) {
     updateFog();
   }
 
-  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.clearRect(0,0,viewport.width,viewport.height);
   const cam={x:state.camX,y:state.camY};
   drawMap(cam);
   applyMapBloom();

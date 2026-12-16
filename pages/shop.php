@@ -21,6 +21,9 @@ $wallet   = gc_shop_wallet($userId);
 $owned    = gc_shop_purchased($userId);
 $equipped = gc_shop_equipped($userId);
 $streakRow = gc_streak_row($userId);   // null — серия ещё не подключена
+$coupons = $ready ? gc_shop_active_coupons($userId) : [];
+$checkoutToken = $_SESSION['shop_checkout_csrf'] ??= bin2hex(random_bytes(32));
+$moscow = new DateTimeZone('Europe/Moscow');
 
 $sections = [
     ['kind' => 'frame',  'title' => '[ РАМКИ ]',   'accent' => 'cyan',   'hint' => 'Обводка вокруг аватара. Видна в профиле и в таблице лидеров.'],
@@ -31,8 +34,7 @@ $sections = [
 
 /** Владеет ли игрок предметом (бесплатное — у всех). */
 function shop_page_owns(array $item, array $owned): bool {
-    return !empty($item['free']) || (int)$item['price'] === 0
-        || in_array($item['id'], $owned, true);
+    return gc_shop_is_free($item) || in_array($item['id'], $owned, true);
 }
 
 /** Надет ли предмет прямо сейчас. */
@@ -49,6 +51,7 @@ function shop_page_on(array $item, array $equipped): bool {
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="shop-csrf" content="<?= htmlspecialchars($checkoutToken, ENT_QUOTES, 'UTF-8') ?>"/>
   <title>Магазин — Game Code</title>
   <link rel="icon" href="../img/ICON.PNG" type="image/png">
   <link rel="stylesheet" href="<?= htmlspecialchars(asset_url('../css/style.css', 'css/style.css'), ENT_QUOTES, 'UTF-8') ?>"/>
@@ -142,6 +145,22 @@ function shop_page_on(array $item, array $equipped): bool {
       </div>
     </div>
 
+    <?php if ($coupons): ?>
+      <div class="gc-shop-coupons">
+        <label for="shopCoupon">Купон адвента</label>
+        <select id="shopCoupon" aria-describedby="shopCouponHint">
+          <option value="">Без купона</option>
+          <?php foreach ($coupons as $coupon):
+            $expires = (new DateTimeImmutable($coupon['expires_at']))->setTimezone($moscow); ?>
+            <option value="<?= htmlspecialchars($coupon['id'], ENT_QUOTES, 'UTF-8') ?>" data-discount="<?= (int)$coupon['discount_percent'] ?>">
+              −<?= (int)$coupon['discount_percent'] ?>% · до <?= $expires->format('d.m H:i') ?> МСК
+            </option>
+          <?php endforeach; ?>
+        </select>
+        <p id="shopCouponHint">Каждый купон действует 24 часа после получения и применяется к одной покупке.</p>
+      </div>
+    <?php endif; ?>
+
     <p class="gc-shop-note">
       Пиксель коины капают сами: <?= GC_COIN_RATE ?>% от очков за каждую сыгранную партию.
       Очки при покупке НЕ тратятся — место в таблице лидеров остаётся на месте.
@@ -149,9 +168,7 @@ function shop_page_on(array $item, array $equipped): bool {
     </p>
 
     <?php foreach ($sections as $section):
-        // true — снятое с продажи на витрину не попадает.
-        // У тех, кто успел купить, оно продолжает работать.
-        $items = gc_shop_by_kind($section['kind'], true);
+        $items = gc_shop_player_items($section['kind'], $owned, true);
         if (empty($items)) continue; ?>
       <div class="content-block <?= $section['accent'] ?>-accent" style="animation-delay:0s">
         <h2 class="block-title <?= $section['accent'] ?>"><?= $section['title'] ?></h2>
@@ -178,6 +195,9 @@ function shop_page_on(array $item, array $equipped): bool {
                 <?php endif; ?>
               <?php elseif ($item['kind'] === 'avatar'): ?>
                 <img src="../img/avatars/<?= htmlspecialchars((string)$item['file']) ?>.png" alt=""/>
+              <?php elseif (in_array($item['dir'] ?? '', ['galaxy', 'sweater'], true)): ?>
+                <pixel-outfit-preview data-skin="<?= htmlspecialchars($item['dir']) ?>"></pixel-outfit-preview>
+                <script type="module" src="../games/pixelgame/js/outfit-preview.js"></script>
               <?php else: ?>
                 <?php $dir = (string)($item['dir'] ?? ''); ?>
                 <img src="../games/pixelgame/assets/player/<?= $dir !== '' ? htmlspecialchars($dir) . '/' : '' ?>preview.png"
@@ -188,13 +208,16 @@ function shop_page_on(array $item, array $equipped): bool {
             <div class="gc-shop-name"><?= htmlspecialchars($item['name']) ?></div>
 
             <?php
-              $free = !empty($item['free']) || (int)$item['price'] === 0;
+              $free = gc_shop_is_free($item);
             ?>
             <div class="gc-shop-price <?= $has ? 'gc-shop-price--owned' : '' ?>">
               <?php if ($on): ?>НАДЕТО
+              <?php elseif (!empty($item['reward'])): ?>ПОДАРОК АДВЕНТА
               <?php elseif ($has): ?><?= $free ? 'БЕСПЛАТНО' : 'КУПЛЕНО' ?>
               <?php else: ?>
-                <img class="gc-coin gc-coin--sm" src="../img/pixel_coin.png" alt=""/><?= (int)$item['price'] ?>
+                <img class="gc-coin gc-coin--sm" src="../img/pixel_coin.png" alt=""/>
+                <del class="gc-price-base" hidden><?= (int)$item['price'] ?></del>
+                <span class="gc-price-now" data-base-price="<?= (int)$item['price'] ?>"><?= (int)$item['price'] ?></span>
               <?php endif; ?>
             </div>
 
@@ -203,8 +226,7 @@ function shop_page_on(array $item, array $equipped): bool {
             <?php elseif ($has): ?>
               <button class="gc-shop-btn gc-shop-btn--equip" data-action="equip">[ НАДЕТЬ ]</button>
             <?php else: ?>
-              <button class="gc-shop-btn" data-action="buy"
-                      <?= (int)$item['price'] > (int)$wallet['coins'] ? 'data-poor="1"' : '' ?>>[ КУПИТЬ ]</button>
+              <button class="gc-shop-btn" data-action="buy">[ КУПИТЬ ]</button>
             <?php endif; ?>
 
           </div>
@@ -221,26 +243,31 @@ function shop_page_on(array $item, array $equipped): bool {
         <h2 class="block-title cyan">[ СЕРИЯ ]</h2>
         <p class="gc-shop-note">
           Заморозка спасает серию, если пропустил день: срабатывает сама, на следующей партии.
-          Один пропущенный день — одна заморозка. В запасе — не больше <?= GC_STREAK_FREEZE_MAX ?>.
+          Один пропущенный день — одна заморозка. Купить можно до <?= GC_STREAK_FREEZE_MAX ?> в запасе, подарочные добавляются сверх лимита.
         </p>
         <div class="gc-shop-grid">
           <div class="gc-shop-card gc-shop-card--freeze<?= $frz > 0 ? ' gc-shop-card--owned' : '' ?>" data-item="streak_freeze">
             <div class="gc-shop-preview"><?= gc_streak_snow_svg('gc-flame--shop') ?></div>
             <div class="gc-shop-name">Заморозка серии</div>
-            <div class="gc-freeze-stock" aria-label="В запасе <?= $frz ?> из <?= GC_STREAK_FREEZE_MAX ?>">
+            <div class="gc-freeze-stock">
               <?php for ($i = 0; $i < GC_STREAK_FREEZE_MAX; $i++): ?>
                 <span class="gc-freeze-slot<?= $i < $frz ? ' gc-freeze-slot--on' : '' ?>"></span>
               <?php endfor; ?>
-              <span>В ЗАПАСЕ <?= $frz ?>/<?= GC_STREAK_FREEZE_MAX ?></span>
+              <span>В ЗАПАСЕ <?= gc_streak_freeze_stock_label($frz) ?></span>
             </div>
             <div class="gc-shop-price">
-              <img class="gc-coin gc-coin--sm" src="../img/pixel_coin.png" alt=""/><?= GC_STREAK_FREEZE_PRICE ?>
+              <img class="gc-coin gc-coin--sm" src="../img/pixel_coin.png" alt=""/>
+              <?php if ($frzFull): ?>
+                <?= GC_STREAK_FREEZE_PRICE ?>
+              <?php else: ?>
+                <del class="gc-price-base" hidden><?= GC_STREAK_FREEZE_PRICE ?></del>
+                <span class="gc-price-now" data-base-price="<?= GC_STREAK_FREEZE_PRICE ?>"><?= GC_STREAK_FREEZE_PRICE ?></span>
+              <?php endif; ?>
             </div>
             <?php if ($frzFull): ?>
               <button class="gc-shop-btn" disabled>[ ЗАПАС ПОЛОН ]</button>
             <?php else: ?>
-              <button class="gc-shop-btn" data-action="buy_freeze"
-                      <?= GC_STREAK_FREEZE_PRICE > (int)$wallet['coins'] ? 'data-poor="1"' : '' ?>>[ КУПИТЬ ]</button>
+              <button class="gc-shop-btn" data-action="buy_freeze">[ КУПИТЬ ]</button>
             <?php endif; ?>
           </div>
         </div>
@@ -324,6 +351,10 @@ function shop_page_on(array $item, array $equipped): bool {
 
   (() => {
     const toastEl = document.getElementById('shopToast');
+    const couponSelect = document.getElementById('shopCoupon');
+    const checkoutToken = document.querySelector('meta[name="shop-csrf"]').content;
+    const wallet = document.getElementById('walletCoins');
+    let paying = false;
     let toastTimer = null;
     function toast(text, isError) {
       toastEl.textContent = text;
@@ -333,38 +364,81 @@ function shop_page_on(array $item, array $equipped): bool {
       toastTimer = setTimeout(() => toastEl.classList.remove('gc-shop-toast--on'), 2600);
     }
 
+    function selectedDiscount() {
+      return Number(couponSelect?.selectedOptions[0]?.dataset.discount ?? 0);
+    }
+
+    function updatePrices() {
+      const discount = selectedDiscount();
+      document.querySelectorAll('.gc-price-now').forEach(amount => {
+        const price = Number(amount.dataset.basePrice);
+        const finalPrice = Math.ceil(price * (100 - discount) / 100);
+        amount.textContent = finalPrice;
+        amount.previousElementSibling.hidden = finalPrice === price;
+      });
+    }
+
+    couponSelect?.addEventListener('change', updatePrices);
+    updatePrices();
     document.querySelectorAll('.gc-shop-btn[data-action]').forEach(btn => {
       btn.addEventListener('click', async () => {
         const card   = btn.closest('.gc-shop-card');
         const action = btn.dataset.action;
         const itemId = card.dataset.item;
+        const purchase = action === 'buy' || action === 'buy_freeze';
+        const body = {action, item_id: itemId};
 
-        // Покупка необратима, поэтому спрашиваем. Надеть — нет, там нечего терять.
-        if (action === 'buy' || action === 'buy_freeze') {
-          if (btn.dataset.poor) { toast('Не хватает пиксель коинов — сыграй ещё', true); return; }
+        if (purchase) {
+          if (paying) return;
           const name  = card.querySelector('.gc-shop-name').textContent.trim();
-          const price = card.querySelector('.gc-shop-price').textContent.trim();
-          if (!confirm(`Купить «${name}» за ${price} пиксель коинов?\n\nСпишутся сразу, вернуть их обратно нельзя.`)) return;
+          const amount = card.querySelector('.gc-price-now');
+          const price = Number(amount.textContent);
+          if (Number(wallet.textContent) < price) {
+            toast('Не хватает пиксель коинов — сыграй ещё', true);
+            return;
+          }
+          const discount = selectedDiscount();
+          if (discount && price === Number(amount.dataset.basePrice)) {
+            toast('Скидка меньше одного коина. Выбери покупку без купона.', true);
+            return;
+          }
+          const couponHint = discount ? `\nБудет использован купон −${discount}%.` : '';
+          if (!confirm(`Купить «${name}» за ${price} пиксель коинов?${couponHint}`)) return;
+          body.expected_price = price;
+          body.coupon_id = couponSelect?.value || null;
+          paying = true;
+          if (couponSelect) couponSelect.disabled = true;
         }
 
         btn.disabled = true;
         try {
           const res = await fetch('../api/shop.php', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', 'X-Shop-CSRF': checkoutToken },
             credentials: 'same-origin',
-            body: JSON.stringify({ action, item_id: itemId }),
+            body: JSON.stringify(body),
           });
           const data = await res.json();
-          if (!data.ok) { toast(data.error || 'Не получилось', true); btn.disabled = false; return; }
+          if (!data.ok) {
+            toast(data.error || 'Не получилось', true);
+            if (data.code === 'coupon_unavailable' && couponSelect) {
+              couponSelect.selectedOptions[0]?.remove();
+              updatePrices();
+            }
+            if (purchase) paying = false;
+            if (couponSelect) couponSelect.disabled = false;
+            btn.disabled = false;
+            return;
+          }
 
-          toast(action === 'equip' ? 'Надето!' : 'Куплено!');
+          toast(action === 'equip' ? 'Надето!' : data.coupon_used ? `Куплено за ${data.price} коинов. Купон использован.` : 'Куплено!');
           // Перерисовываем страницу целиком: надетый предмет меняет вид
           // сразу нескольких карточек, и собирать это руками дороже,
           // чем один запрос к серверу.
           setTimeout(() => window.location.reload(), 700);
         } catch (e) {
-          toast('Нет связи с сервером', true);
+          toast(purchase ? 'Нет подтверждения покупки. Обнови магазин и проверь баланс.' : 'Нет связи с сервером', true);
+          if (purchase) return;
           btn.disabled = false;
         }
       });

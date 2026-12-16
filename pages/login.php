@@ -1,8 +1,12 @@
 <?php
 require_once dirname(__DIR__) . '/includes/auth.php';
+require_once dirname(__DIR__) . '/includes/advent-access.php';
+
+$adventReturn = gc_advent_return_url($_POST['from'] ?? $_GET['from'] ?? null);
+$loginReturn = gc_auth_return_path($_POST['redirect'] ?? $_GET['redirect'] ?? null);
 
 if (isLoggedIn()) {
-    header('Location: profile.php');
+    header('Location: ' . ($adventReturn ?? 'profile.php'));
     exit;
 }
 
@@ -13,8 +17,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $pass   = $_POST['password'] ?? '';
     $result = loginUser($nick, $pass);
     if (isset($result['ok'])) {
-        $redirect = $_GET['redirect'] ?? '../index.html';
-        header('Location: ' . $redirect);
+        $redirect = $adventReturn ?? $loginReturn;
+        header('Location: ' . $redirect, true, 303);
         exit;
     }
     $error = $result['error'];
@@ -107,7 +111,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <div class="auth-error pixel-text" id="auth-error"<?= $error ? '' : ' style="display:none;"' ?>><?php if ($error): ?>⚠ <?= htmlspecialchars($error) ?><?php endif; ?></div>
 
       <form method="POST" class="auth-form" id="loginForm" autocomplete="off">
-        <input type="hidden" name="redirect" value="<?= htmlspecialchars($_GET['redirect'] ?? '../index.html', ENT_QUOTES, 'UTF-8') ?>"/>
+        <?php if ($adventReturn !== null): ?>
+          <input type="hidden" name="from" value="advent"/>
+        <?php endif; ?>
+        <input type="hidden" name="redirect" value="<?= htmlspecialchars($loginReturn, ENT_QUOTES, 'UTF-8') ?>"/>
 
         <div class="auth-field">
           <label class="auth-label pixel-text" for="nickname">// НИКНЕЙМ (ЛОГИН)</label>
@@ -157,7 +164,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
 
         <div class="auth-alt pixel-text">
-          Нет аккаунта? <a href="register.php" class="auth-link">[ РЕГИСТРАЦИЯ ]</a>
+          Нет аккаунта? <a href="<?= $adventReturn !== null ? 'register.php?from=advent' : 'register.php' ?>" class="auth-link">[ РЕГИСТРАЦИЯ ]</a>
         </div>
 
       </form>

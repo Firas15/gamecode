@@ -1,10 +1,9 @@
 <?php
 /**
  * Shop API
- * POST /api/shop.php  {"action":"buy"|"equip","item_id":"frame_gold"}
+ * POST /api/shop.php. Для покупки клиент подтверждает показанную цену.
  *
- * Клиент присылает только id предмета. Цена, право владения и
- * баланс берутся на сервере — подделать в запросе нечего.
+ * Цена, скидка, право владения и баланс проверяются на сервере.
  */
 
 header('Content-Type: application/json; charset=utf-8');
@@ -25,53 +24,72 @@ if (!isLoggedIn()) {
 }
 
 $userId = (int)$_SESSION['user_id'];
+$nickname = (string)($_SESSION['nickname'] ?? '');
+$checkoutToken = $_SESSION['shop_checkout_csrf'] ?? null;
+session_write_close();
 
-$body   = json_decode(file_get_contents('php://input'), true);
+$body = json_decode(file_get_contents('php://input'), true);
 if (!is_array($body)) $body = $_POST;
 
-$action = isset($body['action'])  ? trim((string)$body['action'])  : '';
-$itemId = isset($body['item_id']) ? trim((string)$body['item_id']) : '';
-
-// Заморозка серии — расходник, а не предмет каталога: её можно
-// купить несколько раз, поэтому у неё своя ветка (includes/streak.php).
-if ($action === 'buy_freeze') {
-    $res = gc_streak_buy_freeze($userId);
-    if (empty($res['ok'])) {
-        http_response_code(400);
-        echo json_encode(['ok' => false, 'error' => $res['error'] ?? 'Не получилось'], JSON_UNESCAPED_UNICODE);
-        exit;
-    }
-    echo json_encode(['ok' => true, 'action' => $action, 'coins' => $res['coins'], 'freezes' => $res['freezes']], JSON_UNESCAPED_UNICODE);
-    exit;
-}
-
-if (!in_array($action, ['buy', 'equip'], true)) {
+$action = is_string($body['action'] ?? null) ? trim($body['action']) : '';
+$itemId = is_string($body['item_id'] ?? null) ? trim($body['item_id']) : '';
+if (!in_array($action, ['buy', 'buy_freeze', 'equip'], true)) {
     http_response_code(400);
     echo json_encode(['ok' => false, 'error' => 'Неизвестное действие'], JSON_UNESCAPED_UNICODE);
     exit;
 }
 
-$result = $action === 'buy'
-    ? gc_shop_buy($userId, $itemId)
-    : gc_shop_equip($userId, $itemId);
+if ($action === 'equip') {
+    $result = gc_shop_equip($userId, $itemId);
+} else {
+    $token = $_SERVER['HTTP_X_SHOP_CSRF'] ?? '';
+    if ($checkoutToken === null || !hash_equals($checkoutToken, $token)) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'error' => 'Обнови страницу магазина перед покупкой'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    $couponId = $body['coupon_id'] ?? null;
+    $expectedPrice = $body['expected_price'] ?? null;
+    if (($couponId !== null && (!is_string($couponId) || !preg_match('/\A\d{4}-\d{2}-\d{2}\z/', $couponId)))
+        || !is_int($expectedPrice) || $expectedPrice < 0
+    ) {
+        http_response_code(400);
+        echo json_encode(['ok' => false, 'error' => 'Покупка не подтверждена. Обнови магазин и проверь цену.'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    $result = $action === 'buy_freeze'
+        ? gc_streak_buy_freeze($userId, $couponId, $expectedPrice)
+        : gc_shop_buy($userId, $itemId, $couponId, $expectedPrice);
+}
 
 if (empty($result['ok'])) {
-    http_response_code(400);
-    echo json_encode(['ok' => false, 'error' => $result['error'] ?? 'Не получилось'], JSON_UNESCAPED_UNICODE);
+    http_response_code(($result['code'] ?? '') === 'coupon_unavailable' ? 409 : 400);
+    echo json_encode($result, JSON_UNESCAPED_UNICODE);
     exit;
 }
 
-// Кэш пользователя держит ник и аватар — после смены аватара его надо сбросить,
-// иначе в шапке и таблице лидеров ещё какое-то время будет старая картинка.
+// После смены аватара сбрасываем кэш шапки и рейтинга.
 if ($action === 'equip' && ($result['item']['kind'] ?? '') === 'avatar') {
-    cache_invalidate_user($userId, (string)($_SESSION['nickname'] ?? ''));
+    cache_invalidate_user($userId, $nickname);
 }
 
-echo json_encode([
-    'ok'       => true,
-    'action'   => $action,
-    'item_id'  => $itemId,
-    'kind'     => $result['item']['kind'] ?? '',
-    'coins'    => gc_shop_coins($userId),
-    'equipped' => gc_shop_equipped($userId),
-], JSON_UNESCAPED_UNICODE);
+$payload = [
+    'ok' => true,
+    'action' => $action,
+    'coins' => $result['coins'] ?? gc_shop_coins($userId),
+];
+if ($action === 'buy_freeze') {
+    $payload['freezes'] = $result['freezes'];
+} else {
+    $payload['item_id'] = $itemId;
+    $payload['kind'] = $result['item']['kind'] ?? '';
+    $payload['equipped'] = gc_shop_equipped($userId);
+}
+if ($action !== 'equip') {
+    $payload['price'] = $result['price'];
+    $payload['coupon_used'] = $result['coupon_used'];
+}
+
+echo json_encode($payload, JSON_UNESCAPED_UNICODE);

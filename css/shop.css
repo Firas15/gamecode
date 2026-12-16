@@ -1,10 +1,4 @@
-/* ============================================================
-   МАГАЗИН: рамки, титулы, витрина
-
-   Рамки — чистый CSS, без единой картинки: цвет и анимация
-   задаются классом gc-frame--*, поэтому новый вариант стоит
-   пять строк и не требует ни файла, ни миграции.
-   ============================================================ */
+@import url("advent-frames.css");
 
 /* ── РАМКА ВОКРУГ АВАТАРА ─────────────────────────────────── */
 .gc-frame{
@@ -102,6 +96,27 @@
 }
 .gc-wallet-label{font-family:'Press Start 2P',monospace;font-size:8px;color:#8aa2c0;line-height:2}
 .gc-wallet-sub{font-family:'Press Start 2P',monospace;font-size:7px;line-height:2;color:#6d8099}
+.gc-shop-coupons {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px 14px;
+  align-items: center;
+  margin-bottom: 20px;
+  padding: 14px 18px;
+  border: 1px solid #61549a;
+  background: #151834;
+  color: #e4d7ff;
+  font: 14px/1.5 Arial, sans-serif;
+}
+.gc-shop-coupons select {
+  width: min(100%, 300px);
+  padding: 7px;
+  color: inherit;
+  background: #0c1226;
+  border: 1px solid #a68ce3;
+}
+.gc-shop-coupons p { grid-column: 1 / -1; margin: 0; color: #bdc5de; }
+.gc-price-base { opacity: .8; }
 
 /* ── ВИТРИНА ──────────────────────────────────────────────── */
 .gc-shop-grid{
@@ -125,6 +140,7 @@
 /* Пропорции у товаров разные: аватары почти квадратные, персонаж
    CodeQuest вытянутый. Поэтому ограничиваем габарит, а не задаём
    ширину и высоту жёстко — иначе персонажа сплющило бы в квадрат. */
+.gc-shop-preview pixel-outfit-preview { display: block; width: 64px; height: 88px; }
 .gc-shop-preview img{
   max-width:64px;max-height:88px;width:auto;height:auto;
   image-rendering:pixelated;image-rendering:crisp-edges;

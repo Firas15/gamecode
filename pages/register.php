@@ -1,9 +1,11 @@
 <?php
 require_once dirname(__DIR__) . '/includes/auth.php';
+require_once dirname(__DIR__) . '/includes/advent-access.php';
 
-// Уже залогинен — в профиль
+$adventReturn = gc_advent_return_url($_POST['from'] ?? $_GET['from'] ?? null);
+
 if (isLoggedIn()) {
-    header('Location: profile.php');
+    header('Location: ' . ($adventReturn ?? 'profile.php'));
     exit;
 }
 
@@ -18,7 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $answer   = $_POST['secret_answer']   ?? '';
     $result   = registerUser($nick, $pass, $confirm, $question, $answer, !empty($_POST['consent']), !empty($_POST['age_ok']));
     if (isset($result['ok'])) {
-        header('Location: profile.php?new=1');
+        header('Location: ' . ($adventReturn ?? 'profile.php?new=1'), true, 303);
         exit;
     }
     $error = $result['error'];
@@ -111,6 +113,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <div class="auth-error pixel-text" id="auth-error"<?= $error ? '' : ' style="display:none;"' ?>><?php if ($error): ?>⚠ <?= htmlspecialchars($error) ?><?php endif; ?></div>
 
       <form method="POST" class="auth-form" id="regForm" autocomplete="off">
+        <?php if ($adventReturn !== null): ?>
+          <input type="hidden" name="from" value="advent"/>
+        <?php endif; ?>
 
         <div class="auth-field">
           <label class="auth-label pixel-text" for="nickname">// НИКНЕЙМ (ЛОГИН)</label>
@@ -239,7 +244,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <button type="submit" class="auth-submit pixel-text">[ СОЗДАТЬ АККАУНТ ]</button>
 
         <div class="auth-alt pixel-text">
-          Уже есть аккаунт? <a href="login.php" class="auth-link">[ ВОЙТИ ]</a>
+          Уже есть аккаунт? <a href="<?= $adventReturn !== null ? 'login.php?from=advent' : 'login.php' ?>" class="auth-link">[ ВОЙТИ ]</a>
         </div>
 
       </form>

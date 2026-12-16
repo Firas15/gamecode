@@ -287,6 +287,7 @@ async function renderLeaderboard(container, gameId, limit = 5) {
     const FRAME_CLASSES = [
         'gc-frame--cyan', 'gc-frame--green', 'gc-frame--pink', 'gc-frame--gold',
         'gc-frame--dashed', 'gc-frame--glitch', 'gc-frame--rgb',
+        'gc-frame--advent-ice', 'gc-frame--advent-lights', 'gc-frame--advent-candy',
     ];
     const frameClass = css => (FRAME_CLASSES.includes(css) ? css : '');
 

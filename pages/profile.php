@@ -235,16 +235,11 @@ if ($isOwn) {
     // показываем только те, которыми игрок владеет — за остальными
     // отправляем в магазин, чтобы выбор не дразнил недоступным.
     $ownedItems = gc_shop_purchased($userId);
-    foreach (gc_shop_by_kind('avatar') as $avItem) {
-        if (!empty($avItem['free']) || (int)$avItem['price'] === 0
-            || in_array($avItem['id'], $ownedItems, true)) {
-            $avatars[] = (string)$avItem['file'];
-        }
-    }
+    $avatars = array_column(gc_shop_player_items('avatar', $ownedItems), 'file');
     if (empty($avatars)) $avatars = ['avatar1'];
 
     $wallet = gc_shop_wallet($userId);
-    $ownedFrames = array_values(array_filter(gc_shop_by_kind('frame'), fn($i) => !empty($i['free']) || in_array($i['id'], $ownedItems, true)));
+    $ownedFrames = gc_shop_player_items('frame', $ownedItems);
     $ownedTitles = array_values(array_filter(gc_shop_by_kind('title'), fn($i) => !empty($i['free']) || in_array($i['id'], $ownedItems, true)));
 }
 
@@ -449,9 +444,9 @@ $regDate  = date('d.m.Y', strtotime($user['created_at']));
             <span class="pstreak-chip-val pixel-text yellow"><?= $streak['best'] ?></span>
           </div>
           <?php if ($isOwn): ?>
-          <a class="pstreak-chip pstreak-chip--freeze" href="shop.php#freeze" title="Купить заморозку в магазине">
+          <a class="pstreak-chip pstreak-chip--freeze" href="shop.php#freeze" title="Купить заморозку. Число после плюса — подарки сверх лимита">
             <span class="pstreak-chip-lbl pixel-text">ЗАМОРОЗКИ ›</span>
-            <span class="pstreak-chip-val pixel-text"><?= gc_streak_snow_svg() ?><?= $streak['freezes'] ?>/<?= $streak['freeze_max'] ?></span>
+            <span class="pstreak-chip-val pixel-text"><?= gc_streak_snow_svg() ?><?= gc_streak_freeze_stock_label($streak['freezes']) ?></span>
           </a>
           <?php endif; ?>
         </div>

@@ -32,6 +32,7 @@
     const nick = form.querySelector('#nickname');
     const pass = form.querySelector('#password');
     const redirect = form.querySelector('input[name="redirect"]');
+    const from = form.querySelector('input[name="from"]');
 
     function checkNickInline() {
       const v = nick ? nick.value : '';
@@ -83,6 +84,7 @@
         body.append('nickname', nick.value.trim());
         body.append('password', pass.value);
         if (redirect && redirect.value) body.append('redirect', redirect.value);
+        if (from && from.value) body.append('from', from.value);
 
         const res = await fetch('../api/login-submit.php', {
           method: 'POST',

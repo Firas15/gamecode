@@ -250,29 +250,38 @@ function gc_streak_flash_take(): ?array {
     return is_array($f) ? $f : null;
 }
 
+function gc_streak_freeze_stock_label(int $amount): string {
+    $base = min($amount, GC_STREAK_FREEZE_MAX);
+    $bonus = $amount - $base;
+    return $base . '/' . GC_STREAK_FREEZE_MAX . ($bonus > 0 ? ' +' . $bonus : '');
+}
+
 /** Купить заморозку. Списание и выдача — одним условным UPDATE. */
-function gc_streak_buy_freeze(int $userId): array {
+function gc_streak_buy_freeze(int $userId, ?string $couponId = null, ?int $expectedPrice = null): array {
     if ($userId <= 0 || !gc_streak_ready() || !function_exists('gc_shop_ready') || !gc_shop_ready()) {
         return ['ok' => false, 'error' => 'Заморозки пока недоступны'];
     }
-    $rows = gamecode_pg_query_all(
-        'UPDATE users
-            SET coins = coins - $2,
-                streak_freezes = streak_freezes + 1,
-                streak_freeze_spent = streak_freeze_spent + $2,
-                updated_at = NOW()
-          WHERE id = $1 AND coins >= $2 AND streak_freezes < $3
-        RETURNING coins, streak_freezes',
-        [$userId, GC_STREAK_FREEZE_PRICE, GC_STREAK_FREEZE_MAX]
-    );
-    if (is_array($rows) && !empty($rows)) {
-        return ['ok' => true, 'coins' => (int)$rows[0]['coins'], 'freezes' => (int)$rows[0]['streak_freezes']];
-    }
-    $row = gc_streak_row($userId);
-    if ((int)($row['streak_freezes'] ?? 0) >= GC_STREAK_FREEZE_MAX) {
-        return ['ok' => false, 'error' => 'Больше ' . GC_STREAK_FREEZE_MAX . ' заморозок в запасе держать нельзя'];
-    }
-    return ['ok' => false, 'error' => 'Не хватает пиксель коинов — сыграй ещё'];
+    return gc_shop_checkout($userId, GC_STREAK_FREEZE_PRICE, $couponId, $expectedPrice, function (int $price) use ($userId): array {
+        $rows = gamecode_pg_query_all(
+            'UPDATE public.users
+                SET coins = coins - $2,
+                    streak_freezes = streak_freezes + 1,
+                    streak_freeze_spent = streak_freeze_spent + $2,
+                    updated_at = now()
+              WHERE id = $1 AND coins >= $2 AND streak_freezes < $3
+            RETURNING coins, streak_freezes',
+            [$userId, $price, GC_STREAK_FREEZE_MAX]
+        );
+        if ($rows === false) return ['ok' => false, 'error' => 'Не удалось купить заморозку'];
+        if ($rows) {
+            return ['ok' => true, 'coins' => (int)$rows[0]['coins'], 'freezes' => (int)$rows[0]['streak_freezes']];
+        }
+        $row = gc_streak_row($userId);
+        if ((int)($row['streak_freezes'] ?? 0) >= GC_STREAK_FREEZE_MAX) {
+            return ['ok' => false, 'error' => 'Запас заморозок полон'];
+        }
+        return ['ok' => false, 'error' => 'Не хватает пиксель коинов — сыграй ещё'];
+    });
 }
 
 /** Дни, которые спасла заморозка. */

@@ -1,3 +1,17 @@
+let equippedOutfit = null;
+
+function loadOutfit(name) {
+  import('./outfits.js').then(({outfit}) => {
+    equippedOutfit = outfit(name);
+  });
+}
+
+// В up.png исходной модели последние 26 пикселей занимает свисающий хвост.
+// Масштабируем до лап, а сам хвост выводим ниже опорной точки.
+function playerBodyHeight(height) {
+  if (animState.lastDirection !== 'up') return height;
+  return height === 221 ? 195 : height;
+}
 const playerSprites = {
   left: new Image(),
   right: new Image(),
@@ -27,7 +41,8 @@ loadPlayerSprites('');
     .then(r => (r.ok ? r.json() : null))
     .then(data => {
       if (data && data.loggedIn === true && data.skinDir) {
-        loadPlayerSprites(String(data.skinDir));
+        if (data.skinDir === 'galaxy' || data.skinDir === 'sweater') loadOutfit(data.skinDir);
+        else loadPlayerSprites(String(data.skinDir));
       }
     })
     .catch(() => {});
@@ -1240,7 +1255,8 @@ function drawPlayer(cam) {
 
   const frameWidth = currentImg.naturalWidth / animState.frameCount;
   const frameHeight = currentImg.naturalHeight;
-  const scale = TILE / Math.max(frameWidth, frameHeight);
+  const bodyHeight = playerBodyHeight(frameHeight);
+  const scale = TILE / Math.max(frameWidth, bodyHeight);
   // Округляем в физических пикселях, чтобы при движении не дрожали детали спрайта.
   const pixels = viewport.scale;
   const width = Math.round(frameWidth * scale * pixels) / pixels;
@@ -1254,10 +1270,11 @@ function drawPlayer(cam) {
   ctx.ellipse(centerX, feetY - 2, 11, 3, 0, 0, Math.PI * 2);
   ctx.fill();
   const x = Math.round((centerX - width / 2) * pixels) / pixels;
-  const y = Math.round((feetY - height) * pixels) / pixels;
+  const y = Math.round((feetY - bodyHeight * scale) * pixels) / pixels;
   const sourceX = animState.currentFrame * frameWidth;
-  ctx.drawImage(currentImg, sourceX, 0, frameWidth, frameHeight, x, y, width, height);
-  GlitchBalls.distort(currentImg, sourceX, frameWidth, frameHeight, x, y, width, height);
+  const sprite = equippedOutfit ? equippedOutfit(currentImg, animState.lastDirection, performance.now()) : currentImg;
+  ctx.drawImage(sprite, sourceX, 0, frameWidth, frameHeight, x, y, width, height);
+  GlitchBalls.distort(sprite, sourceX, frameWidth, frameHeight, x, y, width, height);
 }
 
 // МИНИ-КАРТА

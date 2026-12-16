@@ -20,6 +20,20 @@ function getCurrentUser(): ?array {
     return findUserById((int)$_SESSION['user_id']);
 }
 
+function gc_auth_return_path($target): string {
+    if (!is_string($target) || $target === '' || preg_match('/[\x00-\x20\x7f]/', $target)
+        || str_starts_with($target, '//') || str_contains($target, chr(92))
+    ) {
+        return '../index.html';
+    }
+
+    $parts = parse_url($target);
+    if ($parts === false || isset($parts['scheme']) || isset($parts['host']) || empty($parts['path'])) {
+        return '../index.html';
+    }
+    return $target;
+}
+
 
 /**
  * Переносит отложенный результат гостя на аккаунт.
@@ -242,8 +256,8 @@ function updateProfile(int $userId, array $data): array {
     if (isset($fields['avatar_emoji'])) {
         $wanted = $fields['avatar_emoji'];
         $itemId = null;
-        foreach (gc_shop_by_kind('avatar') as $item) {
-            if ((string)($item['file'] ?? '') === $wanted) {
+        foreach (gc_shop_items() as $item) {
+            if ($item['kind'] === 'avatar' && (string)($item['file'] ?? '') === $wanted) {
                 $itemId = $item['id'];
                 break;
             }

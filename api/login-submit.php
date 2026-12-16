@@ -3,6 +3,7 @@
  * JSON-вход: форма не перезагружает страницу — пароль остаётся в полях при ошибке.
  */
 require_once dirname(__DIR__) . '/includes/auth.php';
+require_once dirname(__DIR__) . '/includes/advent-access.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
@@ -17,10 +18,7 @@ $pass = $_POST['password'] ?? '';
 $result = loginUser($nick, $pass);
 
 if (isset($result['ok'])) {
-    $redirect = $_POST['redirect'] ?? '../index.html';
-    if (!is_string($redirect) || $redirect === '' || preg_match('#^https?://#i', $redirect)) {
-        $redirect = '../index.html';
-    }
+    $redirect = gc_advent_return_url($_POST['from'] ?? null) ?? gc_auth_return_path($_POST['redirect'] ?? null);
     echo json_encode(['ok' => true, 'redirect' => $redirect]);
     exit;
 }

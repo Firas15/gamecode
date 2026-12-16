@@ -1,0 +1,52 @@
+/* У льда и карамели общий атлас. Внутренние окна смещены от центра. */
+.gc-frame--advent-ice {
+  --rim: url("../img/advent-frames.png") left center / 200% 100% no-repeat;
+  --portrait: translate(3.5%, -1%) scale(.56);
+}
+.gc-frame--advent-candy {
+  --rim: url("../img/advent-frames.png") right center / 200% 100% no-repeat;
+  --portrait: translate(.5%, -1%) scale(.56);
+}
+.gc-frame--advent-lights {
+  --rim: url("../img/advent-garland.png") center / contain no-repeat;
+  --portrait: scale(.71);
+}
+.gc-frame[class*="gc-frame--advent-"] {
+  padding: 2px;
+  border: 0;
+  background: none;
+  margin: 5px;
+  --overhang: -12%;
+}
+.gc-frame[class*="gc-frame--advent-"] img {
+  transform: scale(1.3) var(--portrait);
+}
+.prize-frame img { transform: var(--portrait); }
+[class*="gc-frame--advent-"]::before,
+[class*="gc-frame--advent-"]::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: var(--overhang, 0);
+  background: var(--rim);
+  z-index: 1;
+}
+[class*="gc-frame--advent-"]::after { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  [class*="gc-frame--advent-"]::after {
+    display: block;
+    filter: brightness(1.7);
+    mask: linear-gradient(115deg, transparent 41%, black 50%, transparent 59%) 100% 0 / 300% 100%;
+    animation: gcFrostShine 4s ease-in-out infinite;
+  }
+  .gc-frame--advent-lights::after {
+    filter: brightness(1.75) drop-shadow(0 0 3px #ffd576);
+    mask-image: repeating-linear-gradient(120deg, black, transparent 4%, black 8%);
+    animation: gcLightWave 2.8s linear infinite;
+  }
+  @keyframes gcFrostShine {
+    0%, 28% { mask-position: 100% 0; }
+    82%, 100% { mask-position: 0 0; }
+  }
+  @keyframes gcLightWave { to { mask-position: 0 0; } }
+}

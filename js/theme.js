@@ -222,6 +222,37 @@
 
   // ── Старт ──
 
+  function showAdvent() {
+    const home = document.querySelector('.sidebar-nav .sidebar-link--games');
+    const hero = document.querySelector('#heroWrap .hero-content');
+    if (!home && !hero) return;
+
+    const url = ROOT + 'pages/advent.php';
+    const css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = ROOT + 'css/advent-link.css' + VER;
+    document.head.append(css);
+    if (home) {
+      const item = document.createElement('li');
+      const link = document.createElement('a');
+      link.className = 'sidebar-link sidebar-link--advent';
+      link.href = url;
+      link.textContent = 'Адвент';
+      if (location.pathname === new URL(url, location.href).pathname) link.setAttribute('aria-current', 'page');
+      item.append(link);
+      home.closest('li').after(item);
+    }
+    if (hero) {
+      const banner = document.createElement('a');
+      banner.href = url;
+      banner.className = 'advent-link pixel-text';
+      banner.innerHTML = '<span>17–31 ДЕКАБРЯ</span><strong>Адвент-календарь</strong><b>Открыть <i>›</i></b>';
+      hero.append(banner);
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showAdvent);
+  else showAdvent();
+
   const cached = read();
   if (cached) {
     if (document.body) apply(cached);

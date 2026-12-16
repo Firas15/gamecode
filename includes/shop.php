@@ -29,6 +29,7 @@
  */
 
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/shop-checkout.php';
 
 /** Сколько процентов от заработанных очков превращается в пиксель коины. */
 const GC_COIN_RATE = 10;
@@ -44,6 +45,19 @@ const GC_COIN_NAME = 'ПИКСЕЛЬ КОИН';
  * Он же задаёт порядок разделов в админке.
  */
 const GC_SHOP_KINDS = ['frame', 'title', 'avatar', 'skin'];
+
+// Событийные предметы доступны по записи в shop_purchases.
+// В продажу и редактируемый каталог не входят.
+const GC_ADVENT_REWARDS = [
+    'avatar-advent-deer' => ['kind' => 'avatar', 'file' => 'avatar-advent-deer', 'name' => 'Оленёнок'],
+    'avatar-advent-pup'  => ['kind' => 'avatar', 'file' => 'avatar-advent-pup', 'name' => 'Пёсик'],
+    'avatar-advent-cat'  => ['kind' => 'avatar', 'file' => 'avatar-advent-cat', 'name' => 'Новогодний Барсик'],
+    'frame_advent_ice' => ['kind' => 'frame', 'css' => 'gc-frame--advent-ice', 'name' => 'Ледяные кристаллы'],
+    'frame_advent_lights' => ['kind' => 'frame', 'css' => 'gc-frame--advent-lights', 'name' => 'Гирлянда'],
+    'frame_advent_candy' => ['kind' => 'frame', 'css' => 'gc-frame--advent-candy', 'name' => 'Леденцовая рамка'],
+    'skin_advent_guardian' => ['kind' => 'skin', 'dir' => 'galaxy', 'name' => 'Галактика'],
+    'skin_advent_sweater' => ['kind' => 'skin', 'dir' => 'sweater', 'name' => 'Новогодний свитер'],
+];
 
 /**
  * У каждого вида своё «полезное» поле, и в базе они все лежат
@@ -208,6 +222,9 @@ function gc_shop_items(): array {
         foreach (gc_shop_catalog() as $item) {
             $byId[$item['id']] = $item;
         }
+        foreach (GC_ADVENT_REWARDS as $id => $item) {
+            $byId[$id] = $item + ['id' => $id, 'reward' => true, 'hidden' => true, 'price' => null];
+        }
     }
     return $byId;
 }
@@ -236,7 +253,24 @@ function gc_shop_by_kind(string $kind, bool $visibleOnly = false): array {
     return $out;
 }
 
+// В профиле доступны свои предметы, включая снятые с продажи.
+// На витрине показываем каталог в продаже и личные подарки.
+function gc_shop_player_items(string $kind, array $owned, bool $storefront = false): array {
+    $result = [];
+    foreach (gc_shop_items() as $item) {
+        if ($item['kind'] !== $kind) continue;
+        if ($storefront && empty($item['reward'])) {
+            if (!empty($item['hidden'])) continue;
+        } elseif (!gc_shop_is_free($item) && !in_array($item['id'], $owned, true)) {
+            continue;
+        }
+        $result[] = $item;
+    }
+    return $result;
+}
+
 function gc_shop_is_free(array $item): bool {
+    if (!empty($item['reward'])) return false;
     return !empty($item['free']) || (int)$item['price'] === 0;
 }
 
@@ -345,7 +379,7 @@ function gc_shop_equipped(int $userId): array {
  *
  * Цену берём из каталога на сервере, из запроса — только id.
  */
-function gc_shop_buy(int $userId, string $itemId): array {
+function gc_shop_buy(int $userId, string $itemId, ?string $couponId = null, ?int $expectedPrice = null): array {
     if ($userId <= 0)      return ['ok' => false, 'error' => 'Не авторизован'];
     if (!gc_shop_ready())  return ['ok' => false, 'error' => 'Магазин ещё не подключён'];
 
@@ -358,51 +392,24 @@ function gc_shop_buy(int $userId, string $itemId): array {
     // видел страницу раньше.
     if (!empty($item['hidden'])) return ['ok' => false, 'error' => 'Товар снят с продажи'];
 
-    $price = (int)$item['price'];
-    $conn = gamecode_pg_connection();
-    if (!$conn) return ['ok' => false, 'error' => 'Нет связи с базой'];
+    return gc_shop_checkout($userId, (int)$item['price'], $couponId, $expectedPrice, function (int $price) use ($userId, $itemId, $item): array {
+        $inserted = gamecode_pg_query_all(
+            'INSERT INTO public.shop_purchases (user_id, item_id, price)
+             VALUES ($1, $2, $3) ON CONFLICT (user_id, item_id) DO NOTHING RETURNING id',
+            [$userId, $itemId, $price]
+        );
+        if ($inserted === false) return ['ok' => false, 'error' => 'Не удалось записать покупку'];
+        if (!$inserted) return ['ok' => false, 'error' => 'Уже куплено'];
 
-    if (@pg_query($conn, 'BEGIN') === false) {
-        return ['ok' => false, 'error' => 'Не удалось начать транзакцию'];
-    }
-
-    $ins = @pg_query_params(
-        $conn,
-        'INSERT INTO shop_purchases (user_id, item_id, price)
-         VALUES ($1, $2, $3)
-         ON CONFLICT (user_id, item_id) DO NOTHING
-         RETURNING id',
-        [$userId, $itemId, $price]
-    );
-    if ($ins === false) {
-        @pg_query($conn, 'ROLLBACK');
-        return ['ok' => false, 'error' => 'Не удалось записать покупку'];
-    }
-    if (pg_num_rows($ins) === 0) {
-        @pg_query($conn, 'ROLLBACK');
-        return ['ok' => false, 'error' => 'Уже куплено'];
-    }
-
-    $upd = @pg_query_params(
-        $conn,
-        'UPDATE users SET coins = coins - $2, updated_at = NOW()
-         WHERE id = $1 AND coins >= $2
-         RETURNING coins',
-        [$userId, $price]
-    );
-    if ($upd === false || pg_num_rows($upd) === 0) {
-        @pg_query($conn, 'ROLLBACK');
-        return ['ok' => false, 'error' => 'Не хватает пиксель коинов'];
-    }
-
-    $left = (int)(pg_fetch_result($upd, 0, 0));
-
-    if (@pg_query($conn, 'COMMIT') === false) {
-        @pg_query($conn, 'ROLLBACK');
-        return ['ok' => false, 'error' => 'Не удалось завершить покупку'];
-    }
-
-    return ['ok' => true, 'item' => $item, 'coins' => $left];
+        $paid = gamecode_pg_query_all(
+            'UPDATE public.users SET coins = coins - $2, updated_at = now()
+             WHERE id = $1 AND coins >= $2 RETURNING coins',
+            [$userId, $price]
+        );
+        if ($paid === false) return ['ok' => false, 'error' => 'Не удалось списать коины'];
+        if (!$paid) return ['ok' => false, 'error' => 'Не хватает пиксель коинов'];
+        return ['ok' => true, 'item' => $item, 'coins' => (int)$paid[0]['coins']];
+    });
 }
 
 /**

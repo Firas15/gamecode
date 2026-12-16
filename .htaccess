@@ -9,7 +9,7 @@ FileETag None
 
 # Закладки на макет ведут на страницу с серверной проверкой входа.
 RewriteEngine On
-RewriteRule ^pages/advent\.html$ /pages/advent.php [R=302,L]
+RewriteRule ^pages/advent\.html$ pages/advent.php [L]
 
 # HTML/PHP must always be revalidated so users receive fresh markup
 # that points to the newest visual assets after deployment.

@@ -254,8 +254,8 @@
     aspect-ratio: 40 / 9;
     background: url(../img/advent-village.svg) center / 100% 100% no-repeat;
   }
-  .village h1 { font-size: clamp(19px, 5.2vw, 30px); line-height: 1.4; text-wrap: balance; }
-  .invitation { max-width: 32ch; margin-inline: auto; font-size: clamp(10px,2.7vw,13px); line-height: 1.7; text-wrap: balance; }
+  .village h1 { font-size: clamp(20px, 5.55vw, 33px); line-height: 1.4; text-wrap: balance; }
+  .invitation { max-width: 32ch; margin-inline: auto; font-size: clamp(11px,3vw,14px); line-height: 1.7; text-wrap: balance; }
   .calendar-bar { margin: 18px 0; font-size: clamp(11px,3vw,13px); }
   #days { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
   .day { height: clamp(112px,29vw,140px); }

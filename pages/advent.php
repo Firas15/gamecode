@@ -104,10 +104,6 @@ $lastDay = (int)substr(array_key_last(GC_ADVENT_SCHEDULE), -2);
     <section class="calendar" aria-label="Подарки декабря">
       <div class="calendar-bar">
         <p id="status" role="timer">Загружаем календарь…</p>
-        <div class="collection">
-          <span>Получено <b id="count">—</b></span>
-          <div id="progress" aria-hidden="true"></div>
-        </div>
       </div>
       <div id="days"></div>
       <button type="button" id="advent-retry" hidden>Повторить загрузку</button>
@@ -115,13 +111,15 @@ $lastDay = (int)substr(array_key_last(GC_ADVENT_SCHEDULE), -2);
     </section>
   </main>
 
-  <dialog id="surprise" aria-labelledby="gift-title" aria-describedby="gift-info">
+  <dialog id="surprise" aria-labelledby="gift-title" aria-describedby="gift-info gift-feedback">
     <button class="dismiss" aria-label="Закрыть" type="button">×</button>
     <p class="season" id="gift-date"></p>
     <div id="unbox" aria-hidden="true"></div>
     <p id="rarity"></p>
     <h2 id="gift-title"></h2>
     <p id="gift-info"></p>
+    <p id="gift-feedback" role="status"></p>
+    <a class="gift-link" id="gift-shop" href="shop.php" hidden>Перейти в магазин</a>
     <button id="action" type="button"></button>
   </dialog>
 

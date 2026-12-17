@@ -2,21 +2,21 @@
   'use strict';
 
   const rewardDetails = {
-    pup: ['Пёсик', 'Аватарка', 'Щенок в новогодней шапке подмигивает тебе.', 'rare'],
-    coins_50: ['50 Pixel Coins', 'Монеты', 'Первая горсть монет для покупок в магазине.', 'common'],
-    coupon_10: ['Скидка 10%', 'Купон', 'На одну покупку в магазине GameCode в течение 24 часов после получения.', 'unusual'],
-    sweater: ['Новогодний свитер', 'Скин Пикселя', 'Красный вязаный свитер со снежинкой для Code Quest.', 'rare'],
-    coins_75: ['75 Pixel Coins', 'Монеты', 'Ещё немного золота в зимнюю копилку.', 'common'],
-    ice: ['Ледяные кристаллы', 'Рамка', 'Узор из мерцающих льдинок вокруг аватарки.', 'rare'],
-    freeze: ['Заморозка серии', 'Бонус', 'Сохранит серию, если пропустишь один день.', 'unusual'],
-    lights: ['Гирлянда', 'Рамка', 'Разноцветные огоньки вокруг аватарки.', 'epic'],
-    coins_100: ['100 Pixel Coins', 'Монеты', 'Целая сотня монет для покупок в магазине.', 'common'],
-    coupon_20: ['Скидка 20%', 'Купон', 'На одну покупку в магазине GameCode в течение 24 часов после получения.', 'unusual'],
-    deer: ['Оленёнок', 'Аватарка', 'Олень с красным носом и золотым бубенчиком.', 'epic'],
-    coins_500: ['500 Pixel Coins', 'Монеты', 'Самая большая стопка монет в календаре!', 'epic'],
-    candy: ['Леденцовая рамка', 'Рамка', 'Полосатая карамель с алым бантом и веточками остролиста.', 'epic'],
-    cat: ['Новогодний Барсик', 'Анимированная аватарка', 'Гирлянда переливается, а над ушками мерцает звезда.', 'epic'],
-    galaxy: ['Галактика', 'Скин Пикселя', 'Худи с мерцающими звёздами и космический визор для Code Quest.', 'legend']
+    pup: ['Пёсик', 'Аватарка', 'rare'],
+    coins_50: ['50 Pixel Coins', 'Монеты', 'common'],
+    coupon_10: ['Скидка 10%', 'Купон', 'unusual'],
+    sweater: ['Новогодний свитер', 'Скин Пикселя', 'rare'],
+    coins_75: ['75 Pixel Coins', 'Монеты', 'common'],
+    ice: ['Ледяные кристаллы', 'Рамка', 'rare'],
+    freeze: ['Заморозка серии', 'Бонус', 'unusual'],
+    lights: ['Гирлянда', 'Рамка', 'epic'],
+    coins_100: ['100 Pixel Coins', 'Монеты', 'common'],
+    coupon_20: ['Скидка 20%', 'Купон', 'unusual'],
+    deer: ['Оленёнок', 'Аватарка', 'epic'],
+    coins_500: ['500 Pixel Coins', 'Монеты', 'epic'],
+    candy: ['Леденцовая рамка', 'Рамка', 'epic'],
+    cat: ['Новогодний Барсик', 'Анимированная аватарка', 'epic'],
+    galaxy: ['Галактика', 'Скин Пикселя', 'legend']
   };
   const tiers = {
     common: ['Обычный', '#bfdbff'], unusual: ['Необычный', '#50ffd3'],
@@ -131,12 +131,8 @@
 
   function render() {
     tick();
-    const count = days.filter(({date}) => received(dayNumber(date))).length;
-    byId('count').textContent = count + ' / ' + days.length;
-    byId('progress').innerHTML = days.map(({date}) =>
-      received(dayNumber(date)) ? '<i class="lit"></i>' : '<i></i>').join('');
     const labels = {ready:'Доступно', locked:'Закрыто', missed:'Пропущено', opened:'Получено'};
-    grid.innerHTML = rewards.map(([name, , , tier], i) => {
+    grid.innerHTML = rewards.map(([name, , tier], i) => {
       const day = first + i;
       const s = state(day);
       const highlight = s === 'locked' && day === first;
@@ -153,6 +149,8 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const title = byId('gift-title');
   const info = byId('gift-info');
+  const feedback = byId('gift-feedback');
+  const shop = byId('gift-shop');
   const rarity = byId('rarity');
   let selected, timer;
   const close = () => dialog.close();
@@ -176,19 +174,14 @@
 
   function reveal(i, celebrate) {
     clearTimeout(timer);
-    const [name, kind, description, tier] = rewards[i];
+    const [name, kind, tier] = rewards[i];
     dialog.className = 'revealed ' + tier;
     stage.innerHTML = '<div class="rays"></div>' + adventArt(i);
     rarity.textContent = tiers[tier][0] + ' предмет';
     title.textContent = name;
-    info.textContent = kind + ' · ' + description;
-    if (days[i].reward.startsWith('coupon_')) {
-      const shop = document.createElement('a');
-      shop.href = 'shop.php';
-      shop.className = 'gift-link';
-      shop.textContent = 'Перейти в магазин';
-      info.append(shop);
-    }
+    info.textContent = kind;
+    feedback.textContent = '';
+    shop.hidden = !days[i].reward.startsWith('coupon_');
     action.textContent = 'К календарю';
     action.onclick = close;
     if (celebrate) {
@@ -206,7 +199,6 @@
     dialog.className = 'charging' + (legend ? ' legend' : '');
     stage.innerHTML = '<div class="rays"></div>' + present(i);
     title.textContent = legend ? 'Новогоднее чудо' : 'Что внутри?';
-    info.textContent = legend ? 'Снег заискрился золотом…' : 'Лента развязалась…';
     rarity.textContent = '';
     action.textContent = 'Пропустить';
     action.onclick = () => reveal(i,false);
@@ -220,6 +212,7 @@
     enableSound();
     const day = selected;
     claiming = true;
+    feedback.textContent = '';
     action.disabled = true;
     action.textContent = 'Получаем…';
     try {
@@ -237,7 +230,6 @@
       if (response.status === 409) {
         if (dialog.open && selected === day) {
           title.textContent = data.error === 'expired' ? 'День пропущен' : 'Пока закрыто';
-          info.textContent = 'Подарок можно получить только в его день по Москве.';
           action.textContent = 'К календарю';
           action.onclick = close;
         }
@@ -256,7 +248,7 @@
       }
     } catch {
       if (dialog.open && selected === day) {
-        info.textContent = 'Не удалось подтвердить получение. Попробуй ещё раз.';
+        feedback.textContent = 'Не удалось подтвердить получение. Попробуй ещё раз.';
         action.textContent = 'Повторить';
       }
     } finally {
@@ -271,7 +263,10 @@
     const ready = s === 'ready';
     action.disabled = ready && claiming;
     byId('gift-date').textContent = day + ' ДЕКАБРЯ';
-    dialog.style.setProperty('--rare', ready || s === 'opened' ? tiers[rewards[i][3]][1] : '#89caff');
+    dialog.style.setProperty('--rare', ready || s === 'opened' ? tiers[rewards[i][2]][1] : '#89caff');
+    info.textContent = '';
+    feedback.textContent = '';
+    shop.hidden = true;
     if (s === 'opened') reveal(i,false);
     else {
       dialog.className = '';
@@ -279,9 +274,6 @@
       stage.innerHTML = present(i);
       title.textContent = ready ? (day === last ? 'Главный подарок' : 'Подарок дня')
         : s === 'locked' ? 'Пока закрыто' : 'День пропущен';
-      info.textContent = ready ? 'Забери подарок до полуночи по Москве.'
-        : s === 'locked' ? 'Загляни сюда ' + day + ' декабря с 00:00 по Москве.'
-        : 'Этот подарок можно было открыть ' + day + ' декабря.';
       action.textContent = ready ? 'Открыть подарок' : 'Понятно';
       action.onclick = ready ? () => claim(i) : close;
     }
@@ -352,8 +344,6 @@
       refreshDeadline = performance.now() + 15_000;
       if (dialog.open) close();
       grid.replaceChildren();
-      byId('progress').replaceChildren();
-      byId('count').textContent = '—';
       byId('status').textContent = 'Не удалось загрузить календарь';
       retry.hidden = false;
     } finally {

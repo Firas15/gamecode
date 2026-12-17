@@ -75,22 +75,11 @@
   margin: auto;
   padding: 0 26px 52px;
 }
-.calendar-bar, .collection {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 18px;
-}
 .calendar-bar {
   margin: 24px 0 20px;
   font-size: clamp(10px, 1vw, 13px);
   color: var(--frost);
 }
-.collection { font-size: 10px; color: #c4cfec; }
-.collection b { font-weight: normal; color: white; }
-#progress { display: flex; gap: 3px; }
-#progress i { width: 8px; height: 13px; background: #334573; box-shadow: inset 0 2px #43598a; }
-#progress .lit { background: #44f7cf; box-shadow: inset 0 2px #cefffe, 0 0 7px #37eab672; }
 #days {
   display: grid;
   grid-template-columns: repeat(5, minmax(0,1fr));
@@ -196,10 +185,12 @@
 .missed .tag { color: #aab8d9; }
 .day:hover, .day:focus-visible { --edge: #b6faff; }
 .day:focus-visible { outline: 4px solid white; outline-offset: -6px; }
-.schedule, #gift-info {
-  font: 15px/1.6 Arial,sans-serif;
-  color: #aebede;
-  margin-top: 21px;
+.schedule {
+  max-width: 64ch;
+  margin: 24px auto 0;
+  color: #c4d2ec;
+  font: 400 clamp(10px, 1vw, 12px)/1.9 var(--font-pixel);
+  text-wrap: balance;
 }
 #surprise {
   margin: auto;
@@ -228,10 +219,14 @@
 #unbox { position: relative; margin: 22px auto 16px; width: 145px; height: 145px; }
 #unbox .parcel { inset: 0; }
 #gift-title { font: 400 clamp(13px,3vw,17px)/1.65 var(--font-pixel); }
-#gift-info { margin: 10px auto 22px; }
+#gift-info, #gift-feedback { color: #c4d2ec; margin: 12px auto 0; }
+#gift-info { font: 400 clamp(10px, 2.8vw, 12px)/1.8 var(--font-pixel); text-wrap: balance; }
+#gift-feedback { font: 400 15px/1.55 Arial, sans-serif; }
+#gift-info:empty, #gift-feedback:empty { display: none; }
 #action {
   background: #61f5ff;
   padding: 16px 18px;
+  margin-top: 22px;
   font: 400 clamp(10px,2.4vw,13px)/1.4 var(--font-pixel);
   color: #091934;
   border: 0;
@@ -246,29 +241,30 @@
   .date { font-size: 13px; left: 10px; }
   .state { width: 12px; right: 10px; }
   .tag { font-size: 8px; }
-  .collection { gap: 8px; }
-  #progress i { width: 5px; }
 }
 @media (max-width: 680px) {
   .village {
-    height: 218px;
-    align-content: start;
-    padding-top: 35px;
-    background-size: 100% 130px,100% 100%;
-    background-image: url(../img/advent-village.svg), linear-gradient(#0b1331,#0b1331);
+    height: auto;
+    gap: 14px;
+    padding: 26px 14px calc(22.5vw + 10px);
+    background: #0b1331;
   }
-  .village h1 { font-size: 4.65vw; }
-  .invitation { font-size: clamp(7px,1.9vw,10px); }
-  .calendar-bar { flex-direction: column; margin: 17px 0; gap: 11px; }
-  .collection { font-size: 9px; gap: 14px; }
+  .village::before {
+    inset: auto 0 0;
+    aspect-ratio: 40 / 9;
+    background: url(../img/advent-village.svg) center / 100% 100% no-repeat;
+  }
+  .village h1 { font-size: clamp(19px, 5.2vw, 30px); line-height: 1.4; text-wrap: balance; }
+  .invitation { max-width: 32ch; margin-inline: auto; font-size: clamp(10px,2.7vw,13px); line-height: 1.7; text-wrap: balance; }
+  .calendar-bar { margin: 18px 0; font-size: clamp(11px,3vw,13px); }
   #days { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
   .day { height: clamp(112px,29vw,140px); }
   .date,.state { top: 12px; }
   .date small { font-size: 7px; }
   .day:has(.tag) .stage { top: 22%; bottom: 23%; }
-  .tag { font-size: clamp(6px,1.8vw,9px); bottom: 11px; }
-  .ready .tag { padding: 4px 7px; }
-  .schedule { font-size: 13px; }
+  .tag { font-size: clamp(8px,2.2vw,10px); bottom: 11px; }
+  .ready .tag { padding: 4px 5px; }
+  .day:last-child .tag { max-width: calc(100% - 12px); white-space: normal; text-wrap: balance; }
 }
 @media (prefers-reduced-motion:no-preference) {
   .snow { animation: drift 12s linear infinite; }
@@ -337,16 +333,11 @@
   color: var(--rare);
 }
 @media (max-width: 820px) {
-  .day.opened .tag { font: bold 13px/1.2 Arial,sans-serif; height: 2.4em; bottom: 8px; }
+  .day.opened .tag { font-size: 9px; height: 2.4em; bottom: 8px; }
   .day.opened .stage { bottom: 28%; }
 }
 @media (max-width: 680px) {
-  .day.opened { height: clamp(139px,34vw,167px); }
-  .collection { flex-wrap: wrap; justify-content: center; gap: 9px; }
-  #progress i { width: 4px; }
-}
-@media (max-width: 400px) {
-  .day.opened .tag { font-size: 11px; }
+  #surprise { padding-inline: 16px; }
 }
 #surprise {
   --duration: 1.15s;
@@ -400,6 +391,7 @@
   text-underline-offset: 4px;
 }
 .gift-link:hover { color: white; }
+.gift-link[hidden] { display: none; }
 @media (prefers-reduced-motion:no-preference) {
   .prize-art :is(.glint,.coin-spin),
   .charging .lid { transform-box: fill-box; transform-origin: center; }

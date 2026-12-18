@@ -739,6 +739,7 @@ function showScreen(n) {
 // INIT MAP 
 function initMap() {
   GlitchBalls.reset();
+  enemyRouteField = null;
   state.mapDamage = 0;
   state.enemies=[]; state.chests=[]; state.traps=[];
   state.openedChests.clear(); state.defeatedEnemies.clear();
@@ -753,11 +754,10 @@ function initMap() {
       } else if (ch==='E') {
         const enemy = {
           x:px, y:py, id:`e${ei}`, type:ei%3,
-          frame:0, frameTimer:0, moveTimer:0,
-          dx:0, dy:0, defeated:false, questionId:null,
+          frame:0, frameTimer:0,
+          dx:0, dy:0, waypoint:null, defeated:false, questionId:null,
           // Агрессия
-          aggroed:false, aggroTimer:0,
-          homeX:px, homeY:py,  // точка патруля
+          aggroed:false, aggroTimer:0
         };
         GlitchBalls.initEnemy(enemy, ei++);
         state.enemies.push(enemy);
@@ -991,63 +991,119 @@ function hasLineOfSight(x1, y1, x2, y2) {
   return true;
 }
 
+// Глюки перемещаются от центра одной клетки к центру соседней.
+// Поле расстояний строится от игрока и используется сразу всеми врагами.
+const ENEMY_DIRECTIONS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+let enemyRouteField = null;
+
+function enemyNeighbors(col, row) {
+  return ENEMY_DIRECTIONS.map(([dx, dy]) => ({ col: col + dx, row: row + dy }))
+    .filter(cell => !isWall(cell.col * TILE, cell.row * TILE));
+}
+
+function enemyDistancesToPlayer() {
+  const col = Math.floor((state.player.x + TILE / 2) / TILE);
+  const row = Math.floor((state.player.y + TILE / 2) / TILE);
+  if (enemyRouteField?.map === MAP && enemyRouteField.col === col && enemyRouteField.row === row) {
+    return enemyRouteField.distances;
+  }
+
+  const distances = MAP.map(line => Array(line.length).fill(Infinity));
+  const queue = [{ col, row }];
+  distances[row][col] = 0;
+  for (let i = 0; i < queue.length; i++) {
+    const cell = queue[i];
+    for (const neighbor of enemyNeighbors(cell.col, cell.row)) {
+      if (distances[neighbor.row][neighbor.col] !== Infinity) continue;
+      distances[neighbor.row][neighbor.col] = distances[cell.row][cell.col] + 1;
+      queue.push(neighbor);
+    }
+  }
+
+  enemyRouteField = { map: MAP, col, row, distances };
+  return distances;
+}
+
+function nextEnemyCell(enemy) {
+  // Выбор точки происходит только после завершения предыдущего шага.
+  const col = Math.round(enemy.x / TILE);
+  const row = Math.round(enemy.y / TILE);
+  const neighbors = enemyNeighbors(col, row);
+  if (enemy.aggroed) {
+    const distances = enemyDistancesToPlayer();
+    const distance = distances[row][col];
+    if (distance === 0) return null;
+    const closer = neighbors.filter(cell => distances[cell.row][cell.col] < distance);
+    if (closer.length) {
+      // При нескольких кратчайших путях предпочитаем продолжать по прямой.
+      return closer.find(cell => cell.col - col === enemy.dx && cell.row - row === enemy.dy) || closer[0];
+    }
+    enemy.aggroed = false;
+  }
+
+  // На патруле разворачиваемся только в тупиках; на развилках иногда меняем направление.
+  const forward = neighbors.filter(cell => cell.col !== col - enemy.dx || cell.row !== row - enemy.dy);
+  const choices = forward.length ? forward : neighbors;
+  if (!choices.length) return null;
+  const straight = choices.find(cell => cell.col - col === enemy.dx && cell.row - row === enemy.dy);
+  if (straight && Math.random() < 0.65) return straight;
+  return choices[Math.floor(Math.random() * choices.length)];
+}
+
+function moveEnemy(enemy, distance) {
+  while (distance > 0) {
+    if (!enemy.waypoint) {
+      const next = nextEnemyCell(enemy);
+      if (!next) return;
+      enemy.dx = next.col - Math.round(enemy.x / TILE);
+      enemy.dy = next.row - Math.round(enemy.y / TILE);
+      enemy.waypoint = { x: next.col * TILE, y: next.row * TILE };
+    }
+
+    const waypoint = enemy.waypoint;
+    const remaining = Math.hypot(waypoint.x - enemy.x, waypoint.y - enemy.y);
+    if (distance >= remaining) {
+      enemy.x = waypoint.x;
+      enemy.y = waypoint.y;
+      enemy.waypoint = null;
+      distance -= remaining;
+    } else {
+      enemy.x += (waypoint.x - enemy.x) / remaining * distance;
+      enemy.y += (waypoint.y - enemy.y) / remaining * distance;
+      return;
+    }
+  }
+}
+
 function updateEnemyAI(e, dt) {
   if (e.defeated) return;
-  const px=state.player.x+TILE/2, py=state.player.y+TILE/2;
-  const ex=e.x+TILE/2, ey=e.y+TILE/2;
-  const dist=Math.hypot(px-ex,py-ey);
+  const px = state.player.x + TILE / 2, py = state.player.y + TILE / 2;
+  const ex = e.x + TILE / 2, ey = e.y + TILE / 2;
+  const dist = Math.hypot(px - ex, py - ey);
+  const visible = dist <= DEAGGRO_RANGE && hasLineOfSight(ex, ey, px, py);
 
-  // Смена состояния агра — только если монстр видит игрока (нет стены между ними)
-  if (!e.aggroed && dist<AGGRO_RANGE && hasLineOfSight(ex, ey, px, py)) {
-    e.aggroed=true;
+  if (!e.aggroed && dist < AGGRO_RANGE && visible) {
+    e.aggroed = true;
     Audio.aggro();
-    // Эффект восклицания
-    e.showAlert=true; setTimeout(()=>e.showAlert=false,800);
+    e.showAlert = true;
+    setTimeout(() => e.showAlert = false, 800);
   }
-  if (e.aggroed && dist>DEAGGRO_RANGE) {
-    e.aggroed=false;
+
+  if (e.aggroed) {
+    // Короткое укрытие за углом не сбрасывает преследование.
+    e.aggroTimer = visible ? 5000 : e.aggroTimer - dt;
+    if (e.aggroTimer <= 0) e.aggroed = false;
   }
 
   if (e.charge) return;
-  if (e.aggroed) {
-    // Преследование игрока
-    const angle=Math.atan2(py-ey,px-ex);
-    const speed=ENEMY_SPEED*dt/1000;
-    const nx=e.x+Math.cos(angle)*speed;
-    const ny=e.y+Math.sin(angle)*speed;
-    if (!collides(nx,e.y)) e.x=nx; else { e.dx=0; }
-    if (!collides(e.x,ny)) e.y=ny; else { e.dy=0; }
-  } else {
-    // Патруль всегда двигается, меняет направление по таймеру или при ударе о стену
-    e.moveTimer += dt;
-    const period = 700 + (e.id.charCodeAt(1) % 6) * 90; // 700–1150 мс, у каждого монстра своё
-    if (e.moveTimer > period) {
-      e.moveTimer = 0;
-      const dirs = [{dx:1,dy:0},{dx:-1,dy:0},{dx:0,dy:1},{dx:0,dy:-1}];
-      const d = dirs[Math.floor(Math.random() * dirs.length)];
-      e.dx = d.dx; e.dy = d.dy;
-    }
-    const speed = PATROL_SPEED * dt / 1000;
-    const nx = e.x + e.dx * speed, ny = e.y + e.dy * speed;
-    const PATROL_DIRS = [{dx:1,dy:0},{dx:-1,dy:0},{dx:0,dy:1},{dx:0,dy:-1}];
-    if (!collides(nx, e.y)) {
-      e.x = nx;
-    } else {
-      const d = PATROL_DIRS[Math.floor(Math.random() * PATROL_DIRS.length)];
-      e.dx = d.dx; e.dy = d.dy;
-      e.moveTimer = period; // сразу перевыбрать на следующем кадре
-    }
-    if (!collides(e.x, ny)) {
-      e.y = ny;
-    } else {
-      const d = PATROL_DIRS[Math.floor(Math.random() * PATROL_DIRS.length)];
-      e.dx = d.dx; e.dy = d.dy;
-      e.moveTimer = period;
-    }
-  }
+  moveEnemy(e, (e.aggroed ? ENEMY_SPEED : PATROL_SPEED) * dt / 1000);
 
-  // Анимация
-  e.frameTimer+=dt; if(e.frameTimer>280){e.frame=(e.frame+1)%2;e.frameTimer=0;}
+  // Анимация движения.
+  e.frameTimer += dt;
+  if (e.frameTimer > 280) {
+    e.frame = (e.frame + 1) % 2;
+    e.frameTimer = 0;
+  }
 }
 
 // Рисует одного монстра-вируса
@@ -1324,7 +1380,9 @@ function collides(nx,ny) {
 
 // ДВИЖЕНИЕ ИГРОКА
 function movePlayer(dt) {
-  const p=state.player, speed=p.slow>0?100:210, dist=speed*dt/1000;
+  const p=state.player;
+  const speed = p.slow > 0 || GlitchBalls.slowsPlayer() ? 100 : 210;
+  const dist = speed * dt / 1000;
   let dx=0,dy=0;
   if(state.keys['ArrowUp']   ||state.keys['KeyW']){dy=-1;p.dir='up';}
   if(state.keys['ArrowDown'] ||state.keys['KeyS']){dy= 1;p.dir='down';}
@@ -1914,6 +1972,7 @@ function gameLoop(ts) {
   drawMap(cam);
   applyMapBloom();
   drawTraps(cam);
+  GlitchBalls.drawZones(cam);
   drawChests(cam);
   drawFinish(cam);
   drawEnemies(cam);
@@ -1956,28 +2015,30 @@ async function startGame(opts = {}) {
     cqRun = JSON.parse(sessionStorage.getItem('gc_run_pixelgame') || 'null');
     if (!cqRun || !cqRun.run_id) throw new Error('Сервер не выдал партию');
     await cqApi('start', { level: state.currentLevel, lang: state.lang });
+    if (boot) await boot.finished;   // загрузка доиграна (или промотана тапом)
+    state.hp=state.maxHp; state.score=0; state.inventory=[];
+    state.keys={}; state.invincible=0; state.player.slow=0;
+    // Сброс метрик
+    state.pts=0;
+    state.monsterBattlesWon=0;
+    state.monsterBattlesTotal=0;
+    state.startedAtMs=Date.now();
+    state.scoreSubmitted=false;
+    state.gameActive = true;
+    cancelAnimationFrame(state.animFrame);
+    resizeCanvas(); initMap(); buildTextures();
+    updateHUD(); updateInventory();
+    showScreen('game');
+    if (boot) boot.close();          // гаснет поверх уже готового уровня
+    state.lastTime=performance.now();
+    state.animFrame=requestAnimationFrame(gameLoop);
+    setTimeout(()=>setStatus('WASD — движение  |  Исследуй лабиринт, ищи сундуки'),600);
   } catch (e) {
+    state.gameActive = false;
+    cancelAnimationFrame(state.animFrame);
     if (boot) boot.abort();
     throw e;
   }
-  if (boot) await boot.finished;   // загрузка доиграна (или промотана тапом)
-  state.hp=state.maxHp; state.score=0; state.inventory=[];
-  state.keys={}; state.invincible=0; state.player.slow=0;
-  // Сброс метрик
-  state.pts=0;
-  state.monsterBattlesWon=0;
-  state.monsterBattlesTotal=0;
-  state.startedAtMs=Date.now();
-  state.scoreSubmitted=false;
-   state.gameActive = true;
-  cancelAnimationFrame(state.animFrame);
-  resizeCanvas(); initMap(); buildTextures();
-  updateHUD(); updateInventory();
-  showScreen('game');
-  if (boot) boot.close();          // гаснет поверх уже готового уровня
-  state.lastTime=performance.now();
-  state.animFrame=requestAnimationFrame(gameLoop);
-  setTimeout(()=>setStatus('WASD — движение  |  Исследуй лабиринт, ищи сундуки'),600);
 }
 
 document.addEventListener('keydown',e=>{state.keys[e.code]=true;e.preventDefault();});

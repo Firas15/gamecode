@@ -83,6 +83,18 @@ const GlitchAudio = (() => {
       for (let i = 0; i < 4; i++) {
         layer('sawtooth', 340 - i * 57, 48, 0.067, 0.092 - i * 0.014, i * 0.052);
       }
+    } else if (kind === 'bomb') {
+      layer('sine', 195, 40, 0.42, 0.25);
+      layer('triangle', 470, 110, 0.23, 0.16);
+      layer('noise', 5400, 360, 0.52, 0.38);
+      layer('sawtooth', 180, 680, 0.18, 0.06, 0.08);
+      for (let i = 1; i <= 5; i++) {
+        layer('noise', 2800 + i * 620, 480, 0.09, 0.12 / i, i * 0.08);
+      }
+    } else if (kind === 'bounce') {
+      layer('triangle', 440, 1450, 0.12, 0.21);
+      layer('noise', 7200, 2800, 0.095, 0.19);
+      layer('sine', 1550, 690, 0.11, 0.12, 0.035);
     } else if (kind === 'wall') {
       layer('triangle', 310, 62, 0.096, 0.16);
       layer('noise', 6200, 890, 0.17, 0.38);
@@ -118,20 +130,27 @@ const GlitchAudio = (() => {
     const charging = charge !== undefined;
     const flutter = Math.sin(now * (charging ? 43 : 93));
     const dropout = charging && Math.sin(now * 71) > 0.7 ? 0.32 : 1;
-    const frequency = charging ? 520 + 3600 * charge ** 2 : 960 + 170 * Math.sin(now * 37);
+    const inZone = point.kind === 'zone';
+    let frequency = charging ? 520 + 3600 * charge ** 2 : 960 + 170 * Math.sin(now * 37);
+    let level = charging ? 0.12 + 0.32 * charge : 0.085;
+    if (inZone) {
+      // Тихий электрический треск поля, который затухает перед исчезновением.
+      frequency = 620 + 180 * Math.sin(now * 8) + 60 * Math.sin(now * 49);
+      level = 0.075 * Math.min(1, (point.duration - point.age) / 650);
+    }
     voice.filter.frequency.setTargetAtTime(frequency, now, 0.015);
-    const level = charging ? 0.12 + 0.32 * charge : 0.085;
     voice.level.gain.setTargetAtTime(level * dropout * (0.72 + 0.28 * flutter), now, 0.008);
     position(voice, point);
     voice.live = true;
   }
 
-  function sync(enemies = [], shots = []) {
+  function sync(enemies = [], shots = [], zones = []) {
     for (const voice of voices.values()) voice.live = false;
     for (const enemy of enemies) {
       if (enemy.charge && !enemy.defeated) track(enemy, enemy.charge, enemy.charge.progress);
     }
     for (const shot of shots) track(shot, shot);
+    for (const zone of zones) track(zone, zone);
     for (const [owner, voice] of voices) {
       if (voice.live) continue;
       const now = voice.gain.context.currentTime;

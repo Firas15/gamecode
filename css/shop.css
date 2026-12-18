@@ -179,9 +179,117 @@
 .gc-shop-toast--err{border-color:#ff4d6d;color:#ff4d6d}
 .gc-shop-toast--on{opacity:1}
 
+/* ── ПОДТВЕРЖДЕНИЕ ПОКУПКИ ───────────────────────────────── */
+.gc-shop-confirm {
+  width: min(440px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  margin: auto;
+  padding: 26px 24px 24px;
+  border: 2px solid #f5d800;
+  box-shadow: 0 0 0 4px #0a1422, 0 0 0 6px rgba(245,216,0,.2), 0 0 36px rgba(245,216,0,.2);
+  background: #0d1626;
+  color: #dbe7f5;
+  font-family: var(--font-pixel);
+  font-size: 9px;
+  line-height: 2;
+  text-align: center;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.gc-shop-confirm::backdrop {
+  background: rgba(3,8,16,.82);
+  backdrop-filter: blur(3px);
+}
+body:has(.gc-shop-confirm[open]) { overflow: hidden; }
+.gc-shop-confirm-title {
+  font-size: 12px;
+  line-height: 1.8;
+  color: #f5d800;
+  text-shadow: 0 0 12px rgba(245,216,0,.35);
+  margin-bottom: 20px;
+}
+.gc-shop-confirm-name {
+  font-size: 11px;
+  overflow-wrap: anywhere;
+  margin-bottom: 14px;
+}
+.gc-shop-confirm-cost {
+  border: 1px solid rgba(245,216,0,.4);
+  background: rgba(245,216,0,.06);
+  color: #8aa2c0;
+  padding: 14px 12px;
+}
+.gc-shop-confirm-sum {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 8px;
+  color: #f5d800;
+  font-size: 24px;
+  line-height: 1.4;
+  text-shadow: 0 0 14px rgba(245,216,0,.5);
+}
+.gc-shop-confirm-sum .gc-coin {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+}
+.gc-shop-confirm-coupon {
+  margin-top: 12px;
+  color: #39ff14;
+}
+.gc-shop-confirm-balance {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 12px 0;
+  color: #8aa2c0;
+  border-bottom: 1px dashed #1e3a58;
+}
+.gc-shop-confirm-balance span { color: #dbe7f5; }
+.gc-shop-confirm-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 22px;
+}
+.gc-shop-confirm-actions .gc-shop-btn {
+  font-size: 9px;
+  min-height: 44px;
+  padding: 10px 6px;
+  color: #8aa2c0;
+  border-color: #3d5069;
+}
+.gc-shop-confirm-actions .gc-shop-btn:hover {
+  border-color: #00e5ff;
+  color: #061018;
+}
+.gc-shop-confirm-actions .gc-shop-confirm-buy {
+  background: #f5d800;
+  color: #061018;
+  border-color: #f5d800;
+  box-shadow: 0 3px 0 #8e7800;
+}
+.gc-shop-confirm-actions .gc-shop-confirm-buy:hover {
+  background: #ffeb61;
+  border-color: #ffeb61;
+  color: #061018;
+}
+.gc-shop-confirm-actions .gc-shop-btn:focus-visible {
+  outline: 2px solid #00e5ff;
+  outline-offset: 3px;
+}
+
 @media (max-width:480px){
   .gc-shop-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
   .gc-wallet-coins{font-size:20px}
   .gc-coin--lg{width:26px;height:26px}
   .gc-shop-name{font-size:7px}
+  .gc-shop-confirm{padding:20px 16px}
+  .gc-shop-confirm-title{font-size:10px}
+  .gc-shop-confirm-name{font-size:10px}
+  .gc-shop-confirm-sum{font-size:20px}
+  .gc-shop-confirm-actions .gc-shop-btn{font-size:8px}
 }

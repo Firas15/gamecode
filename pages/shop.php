@@ -332,6 +332,28 @@ function shop_page_on(array $item, array $equipped): bool {
 
   <div class="gc-shop-toast" id="shopToast"></div>
 
+  <dialog class="gc-shop-confirm" id="shopConfirm" aria-labelledby="shopConfirmTitle" aria-describedby="shopConfirmDetails">
+    <form method="dialog">
+      <h2 class="gc-shop-confirm-title" id="shopConfirmTitle">ПОДТВЕРЖДЕНИЕ ПОКУПКИ</h2>
+      <div id="shopConfirmDetails">
+        <p class="gc-shop-confirm-name" id="shopConfirmName"></p>
+        <div class="gc-shop-confirm-cost">
+          <p>Пиксель коины к оплате</p>
+          <div class="gc-shop-confirm-sum">
+            <img class="gc-coin" src="../img/pixel_coin.png" alt=""/>
+            <span id="shopConfirmPrice"></span>
+          </div>
+          <p class="gc-shop-confirm-coupon" id="shopConfirmCoupon" hidden></p>
+        </div>
+        <p class="gc-shop-confirm-balance">Баланс после покупки <span id="shopConfirmBalance"></span></p>
+      </div>
+      <div class="gc-shop-confirm-actions">
+        <button type="submit" value="cancel" class="gc-shop-btn" autofocus>[ ОТМЕНА ]</button>
+        <button type="submit" value="buy" class="gc-shop-btn gc-shop-confirm-buy">[ КУПИТЬ ]</button>
+      </div>
+    </form>
+  </dialog>
+
   <script src="<?= htmlspecialchars(asset_url('../js/app.js', 'js/app.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
   <script src="<?= htmlspecialchars(asset_url('../js/auth.js', 'js/auth.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
   <script>
@@ -354,6 +376,7 @@ function shop_page_on(array $item, array $equipped): bool {
     const couponSelect = document.getElementById('shopCoupon');
     const checkoutToken = document.querySelector('meta[name="shop-csrf"]').content;
     const wallet = document.getElementById('walletCoins');
+    const confirmEl = document.getElementById('shopConfirm');
     let paying = false;
     let toastTimer = null;
     function toast(text, isError) {
@@ -363,6 +386,29 @@ function shop_page_on(array $item, array $equipped): bool {
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => toastEl.classList.remove('gc-shop-toast--on'), 2600);
     }
+
+    function confirmPurchase(name, price, balance, discount) {
+      document.getElementById('shopConfirmName').textContent = name;
+      document.getElementById('shopConfirmPrice').textContent = price;
+      document.getElementById('shopConfirmBalance').textContent = balance - price;
+      const coupon = document.getElementById('shopConfirmCoupon');
+      coupon.textContent = discount ? `Будет использован купон −${discount}%` : '';
+      coupon.hidden = !discount;
+
+      return new Promise(resolve => {
+        confirmEl.returnValue = '';
+        confirmEl.addEventListener('close', () => resolve(confirmEl.returnValue === 'buy'), { once: true });
+        confirmEl.showModal();
+      });
+    }
+
+    confirmEl.addEventListener('click', e => {
+      if (e.target !== confirmEl) return;
+      const rect = confirmEl.getBoundingClientRect();
+      if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) {
+        confirmEl.close('cancel');
+      }
+    });
 
     function selectedDiscount() {
       return Number(couponSelect?.selectedOptions[0]?.dataset.discount ?? 0);
@@ -393,7 +439,8 @@ function shop_page_on(array $item, array $equipped): bool {
           const name  = card.querySelector('.gc-shop-name').textContent.trim();
           const amount = card.querySelector('.gc-price-now');
           const price = Number(amount.textContent);
-          if (Number(wallet.textContent) < price) {
+          const balance = Number(wallet.textContent);
+          if (balance < price) {
             toast('Не хватает пиксель коинов — сыграй ещё', true);
             return;
           }
@@ -402,12 +449,15 @@ function shop_page_on(array $item, array $equipped): bool {
             toast('Скидка меньше одного коина. Выбери покупку без купона.', true);
             return;
           }
-          const couponHint = discount ? `\nБудет использован купон −${discount}%.` : '';
-          if (!confirm(`Купить «${name}» за ${price} пиксель коинов?${couponHint}`)) return;
           body.expected_price = price;
           body.coupon_id = couponSelect?.value || null;
           paying = true;
           if (couponSelect) couponSelect.disabled = true;
+          if (!await confirmPurchase(name, price, balance, discount)) {
+            paying = false;
+            if (couponSelect) couponSelect.disabled = false;
+            return;
+          }
         }
 
         btn.disabled = true;

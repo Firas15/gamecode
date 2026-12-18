@@ -2041,7 +2041,17 @@ async function startGame(opts = {}) {
   }
 }
 
-document.addEventListener('keydown',e=>{state.keys[e.code]=true;e.preventDefault();});
+document.addEventListener('keydown', e => {
+  if (screens.how.classList.contains('active')) {
+    if (e.key === 'Escape') {
+      e.stopImmediatePropagation();
+      document.getElementById('btn-back').click();
+    }
+    return;
+  }
+  state.keys[e.code] = true;
+  e.preventDefault();
+});
 document.addEventListener('keyup',  e=>{state.keys[e.code]=false;});
 window.addEventListener('resize',()=>{if(screens.game.classList.contains('active')){resizeCanvas();buildTextures();}});
 
@@ -2148,8 +2158,12 @@ document.getElementById('btn-levels-back').addEventListener('click',()=>{
   Audio.click();
   showScreen('lang');
 });
-document.getElementById('btn-how').addEventListener('click',()=>{ Audio.click(); showScreen('how'); });
-document.getElementById('btn-back').addEventListener('click',()=>{ Audio.click(); showScreen('menu'); initMenuAnimation(); });
+document.getElementById('btn-how').addEventListener('click',()=>{ Audio.click(); window._stopMenuAnim?.(); showScreen('how'); });
+document.getElementById('btn-back').addEventListener('click', () => {
+  Audio.click();
+  showScreen('menu');
+  document.getElementById('btn-how').focus({ preventScroll: true });
+});
 document.getElementById('btn-gameover-restart').addEventListener('click',async ()=>{
   Audio.click();
   try {

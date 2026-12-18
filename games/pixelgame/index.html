@@ -135,88 +135,57 @@
   </div>
 </div>
 
-<div id="screen-how" class="screen">
-  <div class="how-bg">
-    <div class="scanlines"></div>
-    <div class="how-wrap">
-      <div class="how-header">
-        <div class="how-title pixel-text">[ РУКОВОДСТВО ]</div>
-        <div class="how-sub pixel-text"> </div>
+<section id="screen-how" class="screen" aria-labelledby="guide-title">
+  <div class="guide">
+    <header class="guide-head">
+      <button id="btn-back" type="button" aria-label="Вернуться в меню">◀ МЕНЮ</button>
+      <h1 id="guide-title">КАК ИГРАТЬ</h1>
+      <div class="guide-hearts" aria-label="5 жизней" role="img">
+        <canvas></canvas><canvas></canvas><canvas></canvas><canvas></canvas><canvas></canvas>
       </div>
-      <div class="how-sections">
-        <div class="how-section">
-          <div class="how-sec-title pixel-text"><span class="hs-num">01</span> УПРАВЛЕНИЕ</div>
-          <div class="how-sec-body">
-            <div class="how-keys">
-              <div class="key-row center"><div class="key-cap">W</div></div>
-              <div class="key-row">
-                <div class="key-cap">A</div>
-                <div class="key-cap">S</div>
-                <div class="key-cap">D</div>
-              </div>
-              <div class="key-or pixel-text">или стрелочки</div>
-            </div>
-          </div>
-        </div>
-        <div class="how-section">
-          <div class="how-sec-title pixel-text"><span class="hs-num">02</span> ЦЕЛИ</div>
-          <div class="how-sec-body">
-            <div class="how-goal">
-              <div class="hg-icon"></div>
-              <div class="hg-text">
-                <div class="hg-name pixel-text">СУНДУКИ С КОДОМ</div>
-                <div class="hg-desc">Подойди к сундуку и ответь на вопрос по выбранному языку программирования: Python, C++, Go или C#. При правильном ответе получаешь кусок финальной программы в инвентарь.</div>
-              </div>
-            </div>
-            <div class="how-goal">
-              <div class="hg-icon"></div>
-              <div class="hg-text">
-                <div class="hg-name pixel-text">ФИНИШ — ПОРТАЛ</div>
-                <div class="hg-desc">Собери все 5 частей и добеги до компьютера. Там собери программу из частей и запусти её.</div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="how-section">
-          <div class="how-sec-title pixel-text"><span class="hs-num">03</span> ВРАГИ</div>
-          <div class="how-sec-body">
-            <div class="how-threat">
-              <div class="ht-bar ht-virus"></div>
-              <div class="ht-info">
-                <div class="ht-name pixel-text">ВИРУСЫ</div>
-                <div class="ht-desc">Глюки обходят стены, замечают игрока на 6 клеток и стреляют каждые 5 секунд. Синий стреляет прямо, розовый рикошетит от стен, зелёный оставляет после удара о стену зону замедления на 4 секунды. Вспышка — сигнал увернуться! Попадание замедляет на 3 секунды. При встрече ответь на вопрос.</div>
-              </div>
-            </div>
-            <div class="how-threat">
-              <div class="ht-bar ht-trap"></div>
-              <div class="ht-info">
-                <div class="ht-name pixel-text" style="color:var(--pink)">ЛОВУШКИ</div>
-                <div class="ht-desc">Случайный эффект: урон / замедление / телепорт к старту. Отмечены красным — обходи стороной.</div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="how-section">
-          <div class="how-sec-title pixel-text"><span class="hs-num">04</span> ЗДОРОВЬЕ</div>
-          <div class="how-sec-body">
-            <div class="how-hp-row">
-              <canvas class="px-heart-canvas how-heart-canvas"></canvas>
-              <canvas class="px-heart-canvas how-heart-canvas"></canvas>
-              <canvas class="px-heart-canvas how-heart-canvas"></canvas>
-              <canvas class="px-heart-canvas how-heart-canvas"></canvas>
-              <canvas class="px-heart-canvas how-heart-canvas"></canvas>
-            </div>
-            <div class="how-hp-desc">У тебя 5 HP. Если потерял все — игра закончена. После удара у тебя есть 2–3 секунды неуязвимости.</div>
-          </div>
-        </div>
+    </header>
+    <canvas id="guide-route" width="960" height="152" aria-hidden="true"></canvas>
+    <div class="guide-steps">
+      <div>
+        <h2>Веди Пикселя</h2>
+        <p class="guide-desktop">Двигайся клавишами <kbd>WASD</kbd> или стрелками.</p>
+        <p class="guide-touch">Управляй Пикселем джойстиком внизу экрана.</p>
       </div>
-      <div class="how-tip pixel-text">
-         <span style="color:var(--yellow)">СОВЕТ:</span> Вирусов можно обмануть — заманивай в узкие коридоры и убегай!
+      <div>
+        <h2>Собери код</h2>
+        <p>Ответь на вопрос у сундука, чтобы получить фрагмент кода.</p>
       </div>
-      <button class="pixel-btn" id="btn-back">◄ НАЗАД</button>
+      <div>
+        <h2>Запусти программу</h2>
+        <p>У компьютера расставь все фрагменты по порядку и запусти код.</p>
+      </div>
     </div>
+    <h2 class="guide-divider">АТАКИ ГЛЮКОВ</h2>
+    <p class="guide-intro">Глюки видят на 6 клеток и стреляют каждые 5 секунд. При вспышке уходи с линии огня. Попадание замедляет на <strong>3 секунды</strong>.</p>
+    <div class="guide-attacks">
+      <div>
+        <canvas width="256" height="78" aria-hidden="true"></canvas>
+        <h3>Прямой выстрел</h3>
+        <p>Шагни в сторону или укройся за стеной.</p>
+      </div>
+      <div>
+        <canvas width="256" height="78" aria-hidden="true"></canvas>
+        <h3>Рикошет</h3>
+        <p>Шар отскакивает от стен до трёх раз.</p>
+      </div>
+      <div>
+        <canvas width="256" height="78" aria-hidden="true"></canvas>
+        <h3>Глюк-бомба</h3>
+        <p>При ударе о стену возникает поле замедления на 4 секунды.</p>
+      </div>
+    </div>
+    <div class="guide-danger">
+      <p><canvas id="guide-life" aria-hidden="true"></canvas><span>Ответь на вопрос глюка. Ошибка в бою или у сундука стоит <strong>1 HP</strong>. Потеряешь все 5 жизней — начнёшь уровень заново.</span></p>
+      <p><span class="guide-trap" aria-hidden="true">!</span><span>Красные ловушки отнимают жизнь, замедляют или возвращают к старту.</span></p>
+    </div>
+    <button class="pixel-btn" id="guide-done" type="button">ПОНЯТНО</button>
   </div>
-</div>
+</section>
 
 <div id="screen-game" class="screen">
   <div id="hud">
@@ -323,18 +292,12 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 <script>document.write('<script src="' + window.__assetUrl('../../js/wip-guard.js') + '"><\/script>')</script>
-<script>
-window.addEventListener('DOMContentLoaded', function() {
-  document.querySelectorAll('.how-heart-canvas').forEach(function(cv) {
-    if (typeof drawPixelHeart === 'function') drawPixelHeart(cv, false);
-  });
-});
-</script>
 <script>document.write('<script src="' + window.__assetUrl('../../js/leaderboard.js') + '"><\/script>')</script>
 <script>document.write('<script src="' + window.__assetUrl('js/boot.js') + '"><\/script>')</script>
 <script>document.write('<script src="' + window.__assetUrl('js/glitch-audio.js') + '"><\/script>')</script>
 <script>document.write('<script src="' + window.__assetUrl('js/glitch-balls.js') + '"><\/script>')</script>
 <script>document.write('<script src="' + window.__assetUrl('js/game.js') + '"><\/script>')</script>
+<script>document.write('<script src="' + window.__assetUrl('js/guide.js') + '"><\/script>')</script>
 <script>
 document.addEventListener('keydown', function(e) {
   if (e.key === 'Escape') {

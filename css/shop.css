@@ -165,6 +165,17 @@
 .gc-shop-btn--equip:hover:not(:disabled){background:#39ff14;color:#061018}
 .gc-shop-btn:disabled{color:#3d5069;border-color:#1e2e46;cursor:default}
 
+/* Категории внешнего вида в личном профиле */
+.profile-appearance > .auth-field{gap:12px;min-width:0}
+.profile-appearance > .auth-field + .auth-field{margin-top:24px}
+.profile-appearance .auth-label{
+  color:#aabed4;font-size:9px;line-height:1.75;
+}
+.profile-appearance .gc-shop-card{min-width:0}
+.profile-appearance .gc-shop-card:hover{transform:none}
+.profile-appearance .gc-shop-name{overflow-wrap:anywhere}
+.profile-appearance .gc-shop-btn{margin-top:auto}
+
 .gc-shop-note{
   font-family:'Press Start 2P',monospace;font-size:7px;line-height:2.2;color:#8aa2c0;
   margin:0 0 18px;
@@ -284,6 +295,10 @@ body:has(.gc-shop-confirm[open]) { overflow: hidden; }
 
 @media (max-width:480px){
   .gc-shop-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+  .profile-appearance > .auth-field{gap:10px}
+  .profile-appearance > .auth-field + .auth-field{margin-top:20px}
+  .profile-appearance .auth-label{font-size:8px}
+  .profile-appearance .gc-shop-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr))}
   .gc-wallet-coins{font-size:20px}
   .gc-coin--lg{width:26px;height:26px}
   .gc-shop-name{font-size:7px}

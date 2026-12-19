@@ -227,7 +227,7 @@ $titleText = gc_shop_title_text($equipped['title']);
 
 // Всё, что ниже, — кухня своего профиля. Для чужого не считаем вовсе:
 // это и лишние запросы, и лишний повод случайно вывести чужой кошелёк.
-$ownedItems = $avatars = $ownedFrames = $ownedTitles = [];
+$ownedItems = $avatars = $ownedFrames = $ownedTitles = $ownedSkins = [];
 $wallet = ['coins' => 0, 'earned' => 0, 'spent' => 0];
 
 if ($isOwn) {
@@ -241,6 +241,7 @@ if ($isOwn) {
     $wallet = gc_shop_wallet($userId);
     $ownedFrames = gc_shop_player_items('frame', $ownedItems);
     $ownedTitles = array_values(array_filter(gc_shop_by_kind('title'), fn($i) => !empty($i['free']) || in_array($i['id'], $ownedItems, true)));
+    $ownedSkins = gc_shop_player_items('skin', $ownedItems);
 }
 
 // Серия. Чужим — только число и рекорд: календарь и «сегодня уже
@@ -627,7 +628,7 @@ $regDate  = date('d.m.Y', strtotime($user['created_at']));
 
     <?php if ($isOwn): ?>
     <!-- Внешний вид: то, что куплено в магазине -->
-    <div class="content-block pf-line" style="--pf:var(--yellow);animation-delay:0.15s">
+    <div class="content-block pf-line profile-appearance" style="--pf:var(--yellow);animation-delay:0.15s">
       <h2 class="block-title yellow">[ ВНЕШНИЙ ВИД ]</h2>
 
       <div class="gc-wallet">
@@ -693,6 +694,32 @@ $regDate  = date('d.m.Y', strtotime($user['created_at']));
           Рамок и титулов пока нет. Загляни в <a href="shop.php" style="color:#00e5ff">магазин</a> —
           самая дешёвая рамка стоит 50 пиксель коинов, а приветственных как раз <?= GC_WELCOME_COINS ?>.
         </p>
+      <?php endif; ?>
+
+      <?php if (!empty($ownedSkins)): ?>
+        <div class="auth-field">
+          <label class="auth-label pixel-text">// СКИНЫ ГЕКОНА (CODEQUEST)</label>
+          <div class="gc-shop-grid">
+            <?php foreach ($ownedSkins as $skin): $on = $equipped['skin'] === $skin['id']; ?>
+              <div class="gc-shop-card <?= $on ? 'gc-shop-card--on' : '' ?>" data-item="<?= htmlspecialchars($skin['id']) ?>">
+                <div class="gc-shop-preview">
+                  <?php $dir = (string)($skin['dir'] ?? ''); ?>
+                  <?php if (in_array($dir, ['galaxy', 'sweater'], true)): ?>
+                    <pixel-outfit-preview data-skin="<?= htmlspecialchars($dir) ?>"></pixel-outfit-preview>
+                    <script type="module" src="../games/pixelgame/js/outfit-preview.js"></script>
+                  <?php else: ?>
+                    <img src="../games/pixelgame/assets/player/<?= $dir !== '' ? htmlspecialchars($dir) . '/' : '' ?>preview.png"
+                         alt="" onerror="this.style.visibility='hidden'"/>
+                  <?php endif; ?>
+                </div>
+                <div class="gc-shop-name"><?= htmlspecialchars($skin['name']) ?></div>
+                <button type="button" class="gc-shop-btn gc-shop-btn--equip" data-equip <?= $on ? 'disabled' : '' ?>>
+                  <?= $on ? '[ НАДЕТО ]' : '[ НАДЕТЬ ]' ?>
+                </button>
+              </div>
+            <?php endforeach; ?>
+          </div>
+        </div>
       <?php endif; ?>
     </div>
 
@@ -846,7 +873,7 @@ $regDate  = date('d.m.Y', strtotime($user['created_at']));
   <script src="<?= htmlspecialchars(asset_url('../js/app.js', 'js/app.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
   <script src="<?= htmlspecialchars(asset_url('../js/auth.js', 'js/auth.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
   <script>
-    // Надеть рамку или титул. Покупка тут невозможна — только выбор
+    // Надеть рамку, титул или скин. Покупка тут невозможна — только выбор
     // из уже своего, поэтому подтверждения не спрашиваем.
     document.querySelectorAll('.gc-shop-btn[data-equip]').forEach(btn => {
       btn.addEventListener('click', async () => {

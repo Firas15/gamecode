@@ -166,6 +166,7 @@
 .gc-shop-btn:disabled{color:#3d5069;border-color:#1e2e46;cursor:default}
 
 /* Категории внешнего вида в личном профиле */
+.profile-page-content{width:100%;min-width:0}
 .profile-appearance > .auth-field{gap:12px;min-width:0}
 .profile-appearance > .auth-field + .auth-field{margin-top:24px}
 .profile-appearance .auth-label{
@@ -175,6 +176,38 @@
 .profile-appearance .gc-shop-card:hover{transform:none}
 .profile-appearance .gc-shop-name{overflow-wrap:anywhere}
 .profile-appearance .gc-shop-btn{margin-top:auto}
+.profile-carousel-header{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;
+}
+.profile-carousel-controls{display:flex;align-items:center;gap:8px;margin-left:auto}
+.profile-carousel-controls[hidden]{display:none}
+.profile-carousel-range{
+  font-family:var(--font-pixel);font-size:7px;line-height:1.6;color:#aabed4;text-align:center;
+}
+.profile-carousel-controls button{
+  width:30px;height:30px;display:grid;place-items:center;
+  background:#0b1526;border:1px solid var(--cyan);color:var(--cyan);cursor:pointer;
+  box-shadow:inset 0 -3px rgba(0,229,255,.12);
+}
+.profile-carousel-controls button:hover:not(:disabled){background:var(--cyan);color:#061018}
+.profile-carousel-controls button:disabled{color:#3d5069;border-color:#1e2e46;box-shadow:none;cursor:default}
+.profile-carousel-controls button:focus-visible,.profile-carousel-track:focus-visible{
+  outline:2px solid var(--cyan);outline-offset:3px;
+}
+.profile-carousel-controls button span{
+  width:12px;height:12px;background:currentColor;
+  clip-path:polygon(0 42%,25% 42%,25% 25%,50% 25%,50% 8%,75% 8%,75% 92%,50% 92%,50% 75%,25% 75%,25% 58%,0 58%);
+}
+.profile-carousel-next span{transform:rotate(180deg)}
+.profile-appearance .profile-carousel-track{
+  --profile-visible-cards:3;
+  grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:calc((100% - 32px)/3);
+  overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;
+  scroll-snap-type:x mandatory;scroll-padding-inline:8px;
+  padding:8px;margin:-8px;scrollbar-width:thin;scrollbar-color:#345172 transparent;
+}
+.profile-carousel-track .gc-shop-card{scroll-snap-align:start}
+.profile-carousel-track .gc-title-tag{max-width:100%;overflow-wrap:anywhere}
 
 .gc-shop-note{
   font-family:'Press Start 2P',monospace;font-size:7px;line-height:2.2;color:#8aa2c0;
@@ -293,12 +326,19 @@ body:has(.gc-shop-confirm[open]) { overflow: hidden; }
   outline-offset: 3px;
 }
 
+@media (max-width:680px){
+  .profile-appearance .profile-carousel-track{
+    --profile-visible-cards:2;
+    grid-auto-columns:calc((100% - 16px)/2);
+  }
+  .profile-carousel-controls button{width:38px;height:38px}
+}
 @media (max-width:480px){
   .gc-shop-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
   .profile-appearance > .auth-field{gap:10px}
   .profile-appearance > .auth-field + .auth-field{margin-top:20px}
   .profile-appearance .auth-label{font-size:8px}
-  .profile-appearance .gc-shop-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr))}
+  .profile-appearance .profile-carousel-track{grid-auto-columns:calc((100% - 12px)/2)}
   .gc-wallet-coins{font-size:20px}
   .gc-coin--lg{width:26px;height:26px}
   .gc-shop-name{font-size:7px}
@@ -307,4 +347,7 @@ body:has(.gc-shop-confirm[open]) { overflow: hidden; }
   .gc-shop-confirm-name{font-size:10px}
   .gc-shop-confirm-sum{font-size:20px}
   .gc-shop-confirm-actions .gc-shop-btn{font-size:8px}
+}
+@media (max-width:360px){
+  .profile-appearance .profile-carousel-track{--profile-visible-cards:1;grid-auto-columns:100%}
 }

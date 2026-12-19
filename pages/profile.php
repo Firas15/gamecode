@@ -364,7 +364,7 @@ $regDate  = date('d.m.Y', strtotime($user['created_at']));
     </div>
   </section>
 
-  <main class="page-content" style="max-width:780px;">
+  <main class="page-content profile-page-content" style="max-width:780px;">
 
     <?php if ($notFound): ?>
     <div class="content-block" style="border-color:rgba(255,77,109,0.3)">
@@ -647,9 +647,16 @@ $regDate  = date('d.m.Y', strtotime($user['created_at']));
 
       <?php if (count($ownedFrames) > 1 || count($ownedTitles) > 1): ?>
         <?php if (count($ownedFrames) > 1): ?>
-        <div class="auth-field">
-          <label class="auth-label pixel-text">// РАМКА</label>
-          <div class="gc-shop-grid">
+        <div class="auth-field profile-carousel">
+          <div class="profile-carousel-header">
+            <h3 class="auth-label pixel-text" id="profileFramesLabel">// РАМКА</h3>
+            <div class="profile-carousel-controls" hidden>
+              <button type="button" class="profile-carousel-prev" aria-label="Предыдущие рамки" aria-controls="profileFrames"><span aria-hidden="true"></span></button>
+              <span class="profile-carousel-range" aria-live="polite"></span>
+              <button type="button" class="profile-carousel-next" aria-label="Следующие рамки" aria-controls="profileFrames"><span aria-hidden="true"></span></button>
+            </div>
+          </div>
+          <div class="gc-shop-grid profile-carousel-track" id="profileFrames" role="region" aria-labelledby="profileFramesLabel" tabindex="0">
             <?php foreach ($ownedFrames as $f): $on = $equipped['frame'] === $f['id']; ?>
               <div class="gc-shop-card <?= $on ? 'gc-shop-card--on' : '' ?>" data-item="<?= htmlspecialchars($f['id']) ?>">
                 <div class="gc-shop-preview">
@@ -668,9 +675,16 @@ $regDate  = date('d.m.Y', strtotime($user['created_at']));
         <?php endif; ?>
 
         <?php if (count($ownedTitles) > 1): ?>
-        <div class="auth-field">
-          <label class="auth-label pixel-text">// ТИТУЛ</label>
-          <div class="gc-shop-grid">
+        <div class="auth-field profile-carousel">
+          <div class="profile-carousel-header">
+            <h3 class="auth-label pixel-text" id="profileTitlesLabel">// ТИТУЛ</h3>
+            <div class="profile-carousel-controls" hidden>
+              <button type="button" class="profile-carousel-prev" aria-label="Предыдущие титулы" aria-controls="profileTitles"><span aria-hidden="true"></span></button>
+              <span class="profile-carousel-range" aria-live="polite"></span>
+              <button type="button" class="profile-carousel-next" aria-label="Следующие титулы" aria-controls="profileTitles"><span aria-hidden="true"></span></button>
+            </div>
+          </div>
+          <div class="gc-shop-grid profile-carousel-track" id="profileTitles" role="region" aria-labelledby="profileTitlesLabel" tabindex="0">
             <?php foreach ($ownedTitles as $t): $on = $equipped['title'] === $t['id']; ?>
               <div class="gc-shop-card <?= $on ? 'gc-shop-card--on' : '' ?>" data-item="<?= htmlspecialchars($t['id']) ?>">
                 <div class="gc-shop-preview">
@@ -697,9 +711,16 @@ $regDate  = date('d.m.Y', strtotime($user['created_at']));
       <?php endif; ?>
 
       <?php if (!empty($ownedSkins)): ?>
-        <div class="auth-field">
-          <label class="auth-label pixel-text">// СКИНЫ ГЕКОНА (CODEQUEST)</label>
-          <div class="gc-shop-grid">
+        <div class="auth-field profile-carousel">
+          <div class="profile-carousel-header">
+            <h3 class="auth-label pixel-text" id="profileSkinsLabel">// СКИНЫ ГЕКОНА (CODEQUEST)</h3>
+            <div class="profile-carousel-controls" hidden>
+              <button type="button" class="profile-carousel-prev" aria-label="Предыдущие скины" aria-controls="profileSkins"><span aria-hidden="true"></span></button>
+              <span class="profile-carousel-range" aria-live="polite"></span>
+              <button type="button" class="profile-carousel-next" aria-label="Следующие скины" aria-controls="profileSkins"><span aria-hidden="true"></span></button>
+            </div>
+          </div>
+          <div class="gc-shop-grid profile-carousel-track" id="profileSkins" role="region" aria-labelledby="profileSkinsLabel" tabindex="0">
             <?php foreach ($ownedSkins as $skin): $on = $equipped['skin'] === $skin['id']; ?>
               <div class="gc-shop-card <?= $on ? 'gc-shop-card--on' : '' ?>" data-item="<?= htmlspecialchars($skin['id']) ?>">
                 <div class="gc-shop-preview">
@@ -872,6 +893,9 @@ $regDate  = date('d.m.Y', strtotime($user['created_at']));
 
   <script src="<?= htmlspecialchars(asset_url('../js/app.js', 'js/app.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
   <script src="<?= htmlspecialchars(asset_url('../js/auth.js', 'js/auth.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
+  <?php if ($isOwn): ?>
+  <script src="<?= htmlspecialchars(asset_url('../js/profile-carousel.js', 'js/profile-carousel.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
+  <?php endif; ?>
   <script>
     // Надеть рамку, титул или скин. Покупка тут невозможна — только выбор
     // из уже своего, поэтому подтверждения не спрашиваем.

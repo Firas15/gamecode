@@ -21,9 +21,21 @@ $wallet   = gc_shop_wallet($userId);
 $owned    = gc_shop_purchased($userId);
 $equipped = gc_shop_equipped($userId);
 $streakRow = gc_streak_row($userId);   // null — серия ещё не подключена
-$coupons = $ready ? gc_shop_active_coupons($userId) : [];
+$coupon = $ready ? (gc_shop_active_coupons($userId)[0] ?? null) : null;
 $checkoutToken = $_SESSION['shop_checkout_csrf'] ??= bin2hex(random_bytes(32));
-$moscow = new DateTimeZone('Europe/Moscow');
+
+function shopPrice(int $base, ?array $coupon): void {
+    $discount = (int)($coupon['discount_percent'] ?? 0);
+    $price = gc_shop_discounted_price($base, $discount);
+    if ($price < $base): ?>
+      <del class="gc-price-base"><?= $base ?></del>
+    <?php endif; ?>
+    <img class="gc-coin gc-coin--sm" src="../img/pixel_coin.png" alt=""/>
+    <span class="gc-price-now"><?= $price ?></span>
+    <?php if ($price < $base): ?>
+      <span class="gc-price-off">−<?= $discount ?>%</span>
+    <?php endif;
+}
 
 $sections = [
     ['kind' => 'frame',  'title' => '[ РАМКИ ]',   'accent' => 'cyan',   'hint' => 'Обводка вокруг аватара. Видна в профиле и в таблице лидеров.'],
@@ -145,22 +157,6 @@ function shop_page_on(array $item, array $equipped): bool {
       </div>
     </div>
 
-    <?php if ($coupons): ?>
-      <div class="gc-shop-coupons">
-        <label for="shopCoupon">Купон адвента</label>
-        <select id="shopCoupon" aria-describedby="shopCouponHint">
-          <option value="">Без купона</option>
-          <?php foreach ($coupons as $coupon):
-            $expires = (new DateTimeImmutable($coupon['expires_at']))->setTimezone($moscow); ?>
-            <option value="<?= htmlspecialchars($coupon['id'], ENT_QUOTES, 'UTF-8') ?>" data-discount="<?= (int)$coupon['discount_percent'] ?>">
-              −<?= (int)$coupon['discount_percent'] ?>% · до <?= $expires->format('d.m H:i') ?> МСК
-            </option>
-          <?php endforeach; ?>
-        </select>
-        <p id="shopCouponHint">Каждый купон действует 24 часа после получения и применяется к одной покупке.</p>
-      </div>
-    <?php endif; ?>
-
     <p class="gc-shop-note">
       Пиксель коины капают сами: <?= GC_COIN_RATE ?>% от очков за каждую сыгранную партию.
       Очки при покупке НЕ тратятся — место в таблице лидеров остаётся на месте.
@@ -215,9 +211,7 @@ function shop_page_on(array $item, array $equipped): bool {
               <?php elseif (!empty($item['reward'])): ?>ПОДАРОК АДВЕНТА
               <?php elseif ($has): ?><?= $free ? 'БЕСПЛАТНО' : 'КУПЛЕНО' ?>
               <?php else: ?>
-                <img class="gc-coin gc-coin--sm" src="../img/pixel_coin.png" alt=""/>
-                <del class="gc-price-base" hidden><?= (int)$item['price'] ?></del>
-                <span class="gc-price-now" data-base-price="<?= (int)$item['price'] ?>"><?= (int)$item['price'] ?></span>
+                <?php shopPrice((int)$item['price'], $coupon); ?>
               <?php endif; ?>
             </div>
 
@@ -256,13 +250,7 @@ function shop_page_on(array $item, array $equipped): bool {
               <span>В ЗАПАСЕ <?= gc_streak_freeze_stock_label($frz) ?></span>
             </div>
             <div class="gc-shop-price">
-              <img class="gc-coin gc-coin--sm" src="../img/pixel_coin.png" alt=""/>
-              <?php if ($frzFull): ?>
-                <?= GC_STREAK_FREEZE_PRICE ?>
-              <?php else: ?>
-                <del class="gc-price-base" hidden><?= GC_STREAK_FREEZE_PRICE ?></del>
-                <span class="gc-price-now" data-base-price="<?= GC_STREAK_FREEZE_PRICE ?>"><?= GC_STREAK_FREEZE_PRICE ?></span>
-              <?php endif; ?>
+              <?php shopPrice(GC_STREAK_FREEZE_PRICE, $frzFull ? null : $coupon); ?>
             </div>
             <?php if ($frzFull): ?>
               <button class="gc-shop-btn" disabled>[ ЗАПАС ПОЛОН ]</button>
@@ -373,7 +361,8 @@ function shop_page_on(array $item, array $equipped): bool {
 
   (() => {
     const toastEl = document.getElementById('shopToast');
-    const couponSelect = document.getElementById('shopCoupon');
+    const couponId = <?= json_encode($coupon['id'] ?? null, JSON_HEX_TAG) ?>;
+    const discountPercent = <?= (int)($coupon['discount_percent'] ?? 0) ?>;
     const checkoutToken = document.querySelector('meta[name="shop-csrf"]').content;
     const wallet = document.getElementById('walletCoins');
     const confirmEl = document.getElementById('shopConfirm');
@@ -410,22 +399,17 @@ function shop_page_on(array $item, array $equipped): bool {
       }
     });
 
-    function selectedDiscount() {
-      return Number(couponSelect?.selectedOptions[0]?.dataset.discount ?? 0);
-    }
-
-    function updatePrices() {
-      const discount = selectedDiscount();
-      document.querySelectorAll('.gc-price-now').forEach(amount => {
-        const price = Number(amount.dataset.basePrice);
-        const finalPrice = Math.ceil(price * (100 - discount) / 100);
-        amount.textContent = finalPrice;
-        amount.previousElementSibling.hidden = finalPrice === price;
+    <?php if ($coupon): ?>
+    setTimeout(() => {
+      document.querySelectorAll('.gc-price-base').forEach(base => {
+        const row = base.closest('.gc-shop-price');
+        row.querySelector('.gc-price-now').textContent = base.textContent;
+        row.querySelector('.gc-price-off').remove();
+        base.remove();
       });
-    }
+    }, <?= max(0, strtotime($coupon['expires_at']) - time()) * 1000 ?>);
+    <?php endif; ?>
 
-    couponSelect?.addEventListener('change', updatePrices);
-    updatePrices();
     document.querySelectorAll('.gc-shop-btn[data-action]').forEach(btn => {
       btn.addEventListener('click', async () => {
         const card   = btn.closest('.gc-shop-card');
@@ -444,18 +428,12 @@ function shop_page_on(array $item, array $equipped): bool {
             toast('Не хватает пиксель коинов — сыграй ещё', true);
             return;
           }
-          const discount = selectedDiscount();
-          if (discount && price === Number(amount.dataset.basePrice)) {
-            toast('Скидка меньше одного коина. Выбери покупку без купона.', true);
-            return;
-          }
+          const discount = card.querySelector('.gc-price-off') ? discountPercent : 0;
           body.expected_price = price;
-          body.coupon_id = couponSelect?.value || null;
+          body.coupon_id = discount ? couponId : null;
           paying = true;
-          if (couponSelect) couponSelect.disabled = true;
           if (!await confirmPurchase(name, price, balance, discount)) {
             paying = false;
-            if (couponSelect) couponSelect.disabled = false;
             return;
           }
         }
@@ -471,12 +449,11 @@ function shop_page_on(array $item, array $equipped): bool {
           const data = await res.json();
           if (!data.ok) {
             toast(data.error || 'Не получилось', true);
-            if (data.code === 'coupon_unavailable' && couponSelect) {
-              couponSelect.selectedOptions[0]?.remove();
-              updatePrices();
+            if (data.code === 'coupon_unavailable') {
+              setTimeout(() => window.location.reload(), 1800);
+              return;
             }
             if (purchase) paying = false;
-            if (couponSelect) couponSelect.disabled = false;
             btn.disabled = false;
             return;
           }

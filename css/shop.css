@@ -96,27 +96,25 @@
 }
 .gc-wallet-label{font-family:'Press Start 2P',monospace;font-size:8px;color:#8aa2c0;line-height:2}
 .gc-wallet-sub{font-family:'Press Start 2P',monospace;font-size:7px;line-height:2;color:#6d8099}
-.gc-shop-coupons {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 8px 14px;
-  align-items: center;
-  margin-bottom: 20px;
-  padding: 14px 18px;
-  border: 1px solid #61549a;
-  background: #151834;
-  color: #e4d7ff;
-  font: 14px/1.5 Arial, sans-serif;
+.gc-price-base {
+  color: #aab8d2;
+  text-decoration: line-through 2px #ff637e;
 }
-.gc-shop-coupons select {
-  width: min(100%, 300px);
-  padding: 7px;
-  color: inherit;
-  background: #0c1226;
-  border: 1px solid #a68ce3;
+.gc-price-off {
+  padding: 4px 3px 3px;
+  background: #4af8cd;
+  color: #08142b;
+  font-size: 8px;
+  box-shadow: -2px 0 #4af8cd, 2px 0 #4af8cd, 0 2px #148782;
+  margin-inline: 2px;
 }
-.gc-shop-coupons p { grid-column: 1 / -1; margin: 0; color: #bdc5de; }
-.gc-price-base { opacity: .8; }
+.gc-shop-price:has(.gc-price-off) { flex-wrap: wrap; row-gap: 6px; }
+.gc-price-base:not([hidden]) ~ .gc-price-now { font-size: 11px; text-shadow: 0 0 9px #ffb60080; }
+@media (max-width: 480px) {
+  .gc-shop-card .gc-shop-price:has(.gc-price-off) { gap: 4px; font-size: 9px; }
+  .gc-price-base:not([hidden]) ~ .gc-price-now { font-size: 10px; }
+  .gc-price-off { padding-inline: 2px; }
+}
 
 /* ── ВИТРИНА ──────────────────────────────────────────────── */
 .gc-shop-grid{

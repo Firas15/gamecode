@@ -1,0 +1,98 @@
+/* Сломанный мост. Холст меняет ширину обзора, высота мира постоянна. */
+.bridge-help { max-width: 510px; font-size: 10px; line-height: 2; margin: 20px auto; }
+.field:has(.bridge-stage) { scrollbar-gutter: auto; overflow: hidden; touch-action: none; }
+.stage.bridge-stage {
+  zoom: 1 !important; height: 100%; max-width: 1500px; padding: 0;
+  display: block; touch-action: none; -webkit-touch-callout: none;
+}
+.bridge-stage .st-top, .bridge-stage .task, .bridge-stage > .dtable.hidden { display:none !important; }
+.bridge-stage .st-main, .bridge-stage .work { height: 100%; width: 100%; max-width:none; gap:0; justify-content:center; }
+.br-info, .br-pad { width:100%; display:flex; align-items:center; flex:none; }
+.br-info {
+  background: #0c1528; border-bottom: 2px solid #264876; padding: 8px 18px;
+  min-height: 84px; gap: 12px; position: relative; z-index: 1;
+}
+.br-cargo { display:flex; align-items:center; gap:12px; min-width:190px; }
+.br-cargo img { width:52px; height:52px; image-rendering:pixelated; }
+.br-cargo b, .br-track b { color:var(--cyan); font-size:10px; font-weight:normal; }
+.br-cargo small { display:block; font-size:10px; margin-top:5px; color:#ffe07c; }
+.br-order { text-align:center; flex:1; }
+.br-order b { display:block; color:#fff; font-size:14px; font-weight:normal; }
+.br-order span { display:block; font-size:10px; line-height:1.75; color:#a6c1ee; margin-top:6px; }
+.br-track { min-width:155px; text-align:right; }
+.br-track div { margin:5px 3px 0; }
+.br-track i { display:inline-block; width:12px; height:12px; border:2px solid #4976a8; transform:rotate(45deg); margin-left:12px; }
+.br-track .lit { background:#35edff; box-shadow:0 0 9px #0df; border-color:white; }
+.br-scene { position:relative; flex:none; max-width:100%; overflow:hidden; }
+.br-scene canvas { display:block; width:100%; height:100%; image-rendering:pixelated; }
+.br-pad { gap:10px; justify-content:center; padding:12px 8px max(12px,env(safe-area-inset-bottom)); background:#0b1528; border-top:2px solid #293e70; }
+.br-pad button {
+  display:flex; align-items:center; justify-content:center; gap:10px;
+  padding:0 16px; height:54px; font-size:10px; color:#d5edff; touch-action:none;
+  background:#132643; border:2px solid #305184; box-shadow:inset 0 -4px #0b1c34;
+}
+.br-pad kbd { font:inherit; font-size:15px; color:var(--cyan); }
+.br-pad button[data-move=jump] { margin-left:24px; }
+.br-pad button[data-move=use] { width:190px; color:#9cb5d3; }
+.br-pad button.ready { color:#14122d; background:#ffdf50; border-color:#fff291; box-shadow:inset 0 -4px #da8d35,0 0 20px #ffdb4940; }
+.br-pad .ready kbd { color:inherit; }
+.br-pad button.down { transform:translateY(2px); border-color:var(--cyan); box-shadow:none; }
+.br-panel:not([hidden]) {
+  position:absolute; inset:0; display:grid; place-items:center; padding:8px;
+  background:rgba(3,8,26,.72);
+}
+.br-result { width:min(100%,555px); padding:22px; background:#0a132a; border:2px solid var(--cyan); box-shadow:0 0 36px #00e5ff55; text-align:center; }
+.br-result b { color:var(--cyan); font-weight:normal; }
+.br-result h3 { font-weight:normal; font-size:18px; color:#fff; margin-top:8px; }
+.br-pair { display:grid; grid-template-columns:1fr 60px 1fr; align-items:center; margin:18px 0; }
+.br-pair img { image-rendering:pixelated; width:100%; }
+.br-pair strong { display:block; font-weight:normal; font-size:16px; margin-top:8px; color:#ffdf50; }
+.br-pair div:last-child strong { color:#69ffb7; }
+.br-result small { display:block; margin-top:10px; color:var(--cyan); }
+.br-result button { margin-top:16px; }
+@media (prefers-reduced-motion:no-preference) {
+  .br-result { animation:br-in .28s ease-out; }
+  .br-pad .ready { animation:br-pulse .65s ease-in-out alternate 4; }
+  @keyframes br-in { from { opacity:0; transform:translateY(15px); } }
+  @keyframes br-pulse { to { box-shadow:0 0 21px #ffdf5088; } }
+}
+@media (max-width:970px) {
+  .br-info { padding:8px; gap:6px; }
+  .br-cargo { min-width:145px; gap:6px; }
+  .br-cargo img { width:36px; height:36px; }
+  .br-order b { font-size:12px; }
+  .br-track { min-width:96px; }
+  .br-order span, .br-track b, .br-cargo small { font-size:9px; }
+}
+@media (max-width:760px) {
+  .br-info { flex-wrap:wrap; justify-content:space-between; padding:8px 12px; }
+  .br-order { order:3; flex-basis:100%; min-height:64px; }
+  .br-order b { font-size:10px; }
+  .br-pad { gap:7px; }
+  .br-pad button { flex:1; flex-direction:column; padding:0; font-size:8px; height:68px; gap:6px; }
+  .br-pad button[data-move=jump] { margin-left:auto; }
+  .br-pad button[data-move=use] { width:auto; flex:1.6; }
+  .br-pad [data-move=left] span, .br-pad [data-move=right] span { display:none; }
+  .br-pad kbd { font-size:18px; }
+  .br-result { font-size:9px; padding:14px 8px; }
+  .br-pair { grid-template-columns:1fr 42px 1fr; }
+  .br-pair strong { font-size:12px; }
+  .br-result h3 { font-size:14px; }
+}
+@media (max-height:550px) {
+  #s-game:has(.bridge-stage) .hud { padding:4px 10px; }
+  #s-game:has(.bridge-stage) .hud-lbl { display:none; }
+  .br-info { flex-wrap:nowrap; padding:2px 6px; min-height:50px; }
+  .br-order { order:0; flex:1; min-height:0; }
+  .br-order b { font-size:9px; }
+  .br-order span { font-size:8px; margin-top:1px; }
+  .br-track { display:none; }
+  .br-pad { padding:4px; }
+  .br-pad button { height:46px; gap:4px; flex-direction:row; }
+  .br-result { padding:5px; max-width:420px; font-size:8px; }
+  .br-result b, .br-result h3 { display:none; }
+  .br-pair, .br-result small { margin:3px 0; }
+  .br-pair img { width:36px; justify-self:center; }
+  .br-pair strong { font-size:10px; margin:0; }
+  .br-result button { margin-top:6px; padding:8px; }
+}

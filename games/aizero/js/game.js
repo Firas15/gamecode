@@ -113,7 +113,7 @@
   const LEVELS = [
     'ПРОБУЖДЕНИЕ',
     'ОХОТА ЗА ОБРАЗЦАМИ',
-    'ПРОПУСКИ',
+    'СЛОМАННЫЙ МОСТ',
     'ВЫБРОСЫ',
     'ДУБЛИ',
     'БАЛАНС',
@@ -147,6 +147,14 @@
         'По ошибке можно понять, <b>какого примера не хватает</b> в учебной выборке.',
         'Короткий банан помог узнать похожие бананы. Понадобился и крупный лимон, чтобы НУЛИК снова различал оба фрукта.',
         'После обучения проверь и старые ошибки, и <b>новые примеры</b>.',
+      ],
+    },
+    3: {
+      title: 'КАК ЗАПОЛНИТЬ ПРОПУСК',
+      lines: [
+        'Если весы молчат, вес <b>неизвестен</b>. Это не ноль.',
+        'Чтобы заполнить пропуск, найди <b>похожий пример</b>. Для двух близких по размеру фруктов мы взяли средний вес.',
+        'Знак ≈ означает «примерно». Когда сможешь, <b>проверь догадку</b> настоящим измерением.',
       ],
     },
   };
@@ -250,7 +258,7 @@
   function setFit(t) { FIT = t; stageEl.style.zoom = t / UI_GAME; fitLevel(); }
   function fitStage(free) {
     if (free) growUntil = performance.now() + 1500;
-    if (screen !== 'game') return;
+    if (screen !== 'game' || stageEl.classList.contains('bridge-stage')) return;
     const was = FIT, phone = isPhone();
     const avail = $('field').clientHeight * UI_GAME;   // высота поля на экране
     artDesign();
@@ -691,7 +699,11 @@
     $('r-sub').textContent = `${level.id}. ${level.name}`;
     $('r-skill').innerHTML = `${r.first_win === false ? 'НАВЫК' : 'НОВЫЙ НАВЫК'}: <b style="color:${level.color}">${esc(SKILLS[level.id - 1])}</b>`;
     const showSummary = level.id === 2 && Array.isArray(r.summary?.samples);
-    $('r-summary').classList.toggle('hidden', !showSummary);
+    $('r-summary').classList.toggle('hidden', !showSummary && level.id !== 3);
+    $('btn-replay-bridge').classList.toggle('hidden', level.id !== 3);
+    if (level.id === 3) {
+      $('r-summary').textContent = 'МОСТ ВОССТАНОВЛЕН · ПРОВЕРОК ' + r.summary.checked + '/3';
+    }
     if (showSummary) {
       $('r-summary').textContent = `ВЕРНО: ${r.summary.correct}/6 · УЧЕБНЫЕ МЕСТА: ${r.summary.samples.length}/2`;
     }
@@ -742,6 +754,7 @@
   function toMenu() { quitLevel(); run = null; stopLevel(); sfx.click(); show('menu'); }
   $('btn-esc').addEventListener('click', toMenu);
   $('btn-menu').addEventListener('click', toMenu);
+  $('btn-replay-bridge').addEventListener('click', () => startLevel(3));
   $('btn-nextlvl').addEventListener('click', () => { if (level) startLevel(level.id + 1); });
 
   document.addEventListener('keydown', e => {

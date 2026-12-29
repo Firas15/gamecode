@@ -27,6 +27,7 @@
     document.write('<link rel="icon" href="' + window.__assetUrl('../../img/ICON.PNG') + '" type="image/png">');
     document.write('<link rel="stylesheet" href="' + window.__assetUrl('css/style.css') + '">');
     document.write('<link rel="stylesheet" href="' + window.__assetUrl('css/mobile.css') + '">');
+    document.write('<link rel="stylesheet" href="' + window.__assetUrl('css/bridge.css') + '">');
   </script>
 </head>
 <body>
@@ -67,6 +68,7 @@
 <div id="s-howto" class="screen">
   <div class="howto-box">
     <h2 class="howto-title pixel-text">// КАК ИГРАТЬ</h2>
+    <p class="bridge-help">На мосту двигайся стрелками ← → или A и D. Прыгай пробелом. Подойди к предмету и нажми E, чтобы взять его или включить прибор. На телефоне используй кнопки под игрой.</p>
     <button class="btn-prim pixel-text" id="btn-howto-back" type="button">[ ПОНЯТНО ]</button>
   </div>
 </div>
@@ -146,6 +148,7 @@
     <div class="result-streak pixel-text" id="r-streak"></div>
     <div class="result-btns">
       <button class="btn-prim btn-prim--green pixel-text hidden" id="btn-nextlvl" type="button">[ СЛЕДУЮЩИЙ УРОВЕНЬ ]</button>
+      <button class="btn-sec pixel-text hidden" id="btn-replay-bridge" type="button">[ ЕЩЁ РАЗ ]</button>
       <button class="btn-sec pixel-text" id="btn-menu" type="button">[ МЕНЮ ]</button>
     </div>
   </div>
@@ -162,6 +165,8 @@
 <script>document.write('<script src="' + window.__assetUrl('js/hunt-lab.js') + '"><\/script>')</script>
 <script>document.write('<script src="' + window.__assetUrl('js/hunt-tools.js') + '"><\/script>')</script>
 <script>document.write('<script src="' + window.__assetUrl('js/level2.js') + '"><\/script>')</script>
+<script>document.write('<script src="' + window.__assetUrl('js/bridge-art.js') + '"><\/script>')</script>
+<script>document.write('<script src="' + window.__assetUrl('js/level3.js') + '"><\/script>')</script>
 <script>document.write('<script src="' + window.__assetUrl('js/game.js') + '"><\/script>')</script>
 </body>
 </html>

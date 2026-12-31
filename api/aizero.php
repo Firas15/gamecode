@@ -41,12 +41,13 @@ if ($action === 'start') {
     if ($level < 1 || $level > AIZ_LEVELS) gc_game_fail('Нет такого уровня');
     if (!aiz_level_open($uid, $level)) gc_game_fail('Уровень ещё закрыт', 403);
     $g = [
+        'version'    => AIZ_LEVEL_VERSION[$level],
         'level'      => $level,
         'uid'        => $uid,
         'attempt_id' => aiz_start_attempt($uid, $level),
         'started_ms' => (int)(microtime(true) * 1000),
         'finished'   => false,
-        'play'       => aiz_play_init($level),
+        'play'       => aiz_play_init($level, $uid),
     ];
     gc_game_save($runId, AIZ_GAME_ID, $g);
     gc_game_out(['ok' => true, 'level' => $level, 'play' => aiz_play_public($level, $g['play'])]);
@@ -57,6 +58,9 @@ if (!empty($g['finished'])) gc_game_fail('Уровень уже завершён
 // Ран подписан на того, кто его начал: вошёл или вышел посреди уровня — начни заново
 if ((int)$g['uid'] !== $uid) gc_game_fail('Аккаунт сменился, начни уровень заново', 409);
 
+if (!isset(AIZ_PLAYABLE[$g['level']]) || ($g['version'] ?? null) !== AIZ_LEVEL_VERSION[$g['level']]) {
+    gc_game_fail('Игра обновилась. Начни уровень заново', 409);
+}
 $ms = (int)(microtime(true) * 1000) - (int)$g['started_ms'];
 
 /** Закрыть ран и записать итог попытки. */
@@ -82,11 +86,13 @@ if ($action === 'act') {
 // Засчитываем, только если сервер видел, что уровень пройден целиком
 if ($action === 'finish') {
     $level = (int)$g['level'];
-    if (!aiz_play_done($level, $g['play'] ?? null)) gc_game_fail('Уровень ещё не пройден', 409);
+    $lost = $level === 5 && ($g['play']['phase'] ?? '') === 'lost';
+    if (!$lost && !aiz_play_done($level, $g['play'] ?? null)) gc_game_fail('Уровень ещё не пройден', 409);
     if ($ms < aiz_play_min_ms($level)) gc_game_fail('Слишком быстро', 409);
-    $r = aiz_close($runId, $g, 'win', $ms);
+    $r = aiz_close($runId, $g, $lost ? 'lose' : 'win', $ms);
     if (isset($r['error'])) gc_game_fail($r['error'], 500);
-    $summary = in_array($level, [2, 3], true) ? ['summary' => aiz_play_summary($level, $g['play'])] : [];
+    $stats = aiz_play_summary($level, $g['play']);
+    $summary = ['won'=>!$lost,'summary' => array_intersect_key($stats, array_flip(['count','saves','best','botSaves','guesses','ours','theirs','blocks']))];
     gc_game_out(['ok' => true, 'level' => $level] + $summary + $r);
 }
 

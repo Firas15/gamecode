@@ -4,7 +4,7 @@
  *  AI ZERO — серверная часть игры
  *
  *  Игрок учит робота НУЛИКА готовить данные для машинного обучения.
- *  10 уровней, открываются по порядку. Очков и коинов в игре нет:
+ *  5 уровней, открываются по порядку. Очков и коинов в игре нет:
  *  за полное прохождение позже будет приз.
  *
  *  Как и в остальных играх, партию ведёт сервер: уровень — это ран
@@ -18,9 +18,9 @@
  *      aizero_progress  — сколько уровней пройдено, робот, приз
  *      aizero_levels    — попытки и победы по каждому уровню
  *      aizero_attempts  — журнал попыток
- *    Кэш — Redis: gamecode:aizero:progress:{user_id}, 10 минут,
+ *    Кэш — Redis: gamecode:aizero:hockey:{user_id}, 10 минут,
  *      сбрасывается при каждом изменении прогресса.
- *    Гость — сессия ($_SESSION['aizero_done']). При первом заходе
+ *    Гость — сессия ($_SESSION['aizero_hockey_done']). При первом заходе
  *      в игру после входа гостевой прогресс переносится на аккаунт.
  *    Если базы нет (локальная разработка без PostgreSQL), игрок
  *      с аккаунтом играет как гость — игра не ломается.
@@ -32,11 +32,11 @@ require_once __DIR__ . '/game_security.php';
 require_once __DIR__ . '/rate_limit.php';
 
 const AIZ_GAME_ID = 'aizero';
-const AIZ_LEVELS  = 10;
+const AIZ_LEVELS  = 5;
 
 // Версия каждого уровня: меняем число, когда уровень переделываем,
 // чтобы в журнале попыток старые итоги не смешались с новыми.
-const AIZ_LEVEL_VERSION = [1 => 2, 2 => 6, 3 => 2, 4 => 1, 5 => 1, 6 => 1, 7 => 1, 8 => 1, 9 => 1, 10 => 1];
+const AIZ_LEVEL_VERSION = [1 => 4, 2 => 3, 3 => 3, 4 => 1, 5 => 1];
 
 // Быстрее этого уровень не пройти даже идеально (по часам сервера).
 // Защита от скрипта, который «проходит» уровни подряд без игры.
@@ -56,18 +56,27 @@ const AIZ_RL_IP_LIMIT = 3000;
 const AIZ_CACHE_TTL = 600;
 
 // ---------- механики уровней ----------
-// Каждый готовый уровень — свой файл includes/aizero_lN.php с функциями
-// aiz_lN_init / _public / _act / _summary и константой AIZ_LN_MIN_MS.
-// Уровни без файла — пока заглушки: их засчитывает кнопка «завершить».
-require_once __DIR__ . '/aizero_l1.php';
-require_once __DIR__ . '/aizero_l2.php';
-require_once __DIR__ . '/aizero_l3.php';
-const AIZ_PLAYABLE = [1 => 'aiz_l1', 2 => 'aiz_l2', 3 => 'aiz_l3'];
+// Новая кампания. Неготовые арены нельзя запускать и засчитывать.
+require_once __DIR__ . '/aizero_hockey.php';
+require_once __DIR__ . '/aizero_trick.php';
+require_once __DIR__ . '/aizero_motion.php';
+require_once __DIR__ . '/aizero_academy.php';
+require_once __DIR__ . '/aizero_final.php';
+const AIZ_PLAYABLE = [1 => 'aiz_hockey', 2 => 'aiz_trick', 3 => 'aiz_motion', 4 => 'aiz_academy', 5 => 'aiz_final'];
 
-/** Начальное состояние уровня (null — уровень-заглушка). */
-function aiz_play_init(int $level): ?array {
+function aiz_hockey_memory(int $uid): array {
+    if ($uid <= 0) return $_SESSION['aizero_hockey'] ?? [];
+    $rows = gamecode_pg_query_all("SELECT robot->'hockey' AS memory FROM aizero_progress WHERE user_id = $1", [$uid]);
+    if ($rows === false) gc_game_fail('Не удалось загрузить память Нулика', 500);
+    return json_decode($rows[0]['memory'] ?? '{}', true) ?: [];
+}
+
+/** Начальное состояние уровня (null — уровень закрыт). */
+function aiz_play_init(int $level, int $uid): ?array {
     $p = AIZ_PLAYABLE[$level] ?? null;
-    return $p ? ($p . '_init')() : null;
+    if (!$p) return null;
+    $init = $p . '_init';
+    return $level === 1 ? $init() : $init(aiz_hockey_memory($uid));
 }
 function aiz_play_public(int $level, ?array $st): ?array {
     $p = AIZ_PLAYABLE[$level] ?? null;
@@ -80,9 +89,9 @@ function aiz_play_act(int $level, array &$st, array $body): array {
     $fn = $p . '_act';
     return $fn($st, $body);
 }
-/** Пройден ли уровень (заглушку можно завершить всегда). */
+/** Пройден ли уровень. */
 function aiz_play_done(int $level, ?array $st): bool {
-    if (!isset(AIZ_PLAYABLE[$level])) return true;
+    if (!isset(AIZ_PLAYABLE[$level])) return false;
     return is_array($st) && ($st['phase'] ?? '') === 'done';
 }
 function aiz_play_summary(int $level, ?array $st): array {
@@ -90,7 +99,7 @@ function aiz_play_summary(int $level, ?array $st): array {
     return $p && $st ? ($p . '_summary')($st) : [];
 }
 function aiz_play_min_ms(int $level): int {
-    $c = 'AIZ_L' . $level . '_MIN_MS';
+    $c = strtoupper(AIZ_PLAYABLE[$level] ?? '') . '_MIN_MS';
     return defined($c) ? (int)constant($c) : AIZ_MIN_LEVEL_MS;
 }
 
@@ -123,7 +132,7 @@ function aiz_uid(): int {
 }
 
 function aiz_cache_key(int $uid): string {
-    return 'gamecode:aizero:progress:' . $uid;
+    return 'gamecode:aizero:hockey:' . $uid;
 }
 
 function aiz_clamp_done(int $n): int {
@@ -138,7 +147,7 @@ function aiz_clamp_done(int $n): int {
  */
 function aiz_progress(int $uid): array {
     if ($uid <= 0) {
-        $done = aiz_clamp_done((int)($_SESSION['aizero_done'] ?? 0));
+        $done = aiz_clamp_done((int)($_SESSION['aizero_hockey_done'] ?? 0));
         return ['done' => $done, 'completed' => $done >= AIZ_LEVELS, 'robot_name' => 'НУЛИК', 'levels' => (object)[], 'saved' => false];
     }
 
@@ -146,7 +155,7 @@ function aiz_progress(int $uid): array {
     if (is_array($cached) && isset($cached['done'])) return $cached;
 
     $p = gamecode_pg_query_all(
-        'SELECT levels_done, robot_name, completed_at FROM aizero_progress WHERE user_id = $1',
+        'SELECT COALESCE((robot->>\'hockey_done\')::int,0) AS levels_done, robot_name FROM aizero_progress WHERE user_id = $1',
         [$uid]
     );
     $rows = gamecode_pg_query_all(
@@ -160,7 +169,7 @@ function aiz_progress(int $uid): array {
     $row = is_array($p) && $p ? $p[0] : null;
     $out = [
         'done'       => aiz_clamp_done((int)($row['levels_done'] ?? 0)),
-        'completed'  => !empty($row['completed_at']),
+        'completed'  => (int)($row['levels_done'] ?? 0) >= AIZ_LEVELS,
         'robot_name' => (string)($row['robot_name'] ?? 'НУЛИК'),
         'levels'     => $levels ?: (object)[],
         'saved'      => true,
@@ -172,7 +181,7 @@ function aiz_progress(int $uid): array {
 
 /** Уровень открыт, если пройдены все предыдущие. */
 function aiz_level_open(int $uid, int $level): bool {
-    return $level >= 1 && $level <= AIZ_LEVELS && $level <= aiz_progress($uid)['done'] + 1;
+    return isset(AIZ_PLAYABLE[$level]) && $level <= aiz_progress($uid)['done'] + 1;
 }
 
 /** Строка прогресса есть всегда, когда игрок с аккаунтом что-то делает. */
@@ -187,21 +196,23 @@ function aiz_ensure_row(int $uid): void {
  * не откатывается. Перенос один раз — гостевой прогресс стирается.
  */
 function aiz_attach_guest(int $uid): void {
-    $guest = aiz_clamp_done((int)($_SESSION['aizero_done'] ?? 0));
-    if ($uid <= 0 || !isset($_SESSION['aizero_done'])) return;
-    unset($_SESSION['aizero_done']);
+    $guest = aiz_clamp_done((int)($_SESSION['aizero_hockey_done'] ?? 0));
+    if ($uid <= 0 || !isset($_SESSION['aizero_hockey_done'])) return;
     if ($guest <= 0) return;
 
     aiz_ensure_row($uid);
-    gamecode_pg_exec(
+    $saved = gamecode_pg_exec(
         'UPDATE aizero_progress
-            SET levels_done  = GREATEST(levels_done, $2::smallint),
-                completed_at = CASE WHEN GREATEST(levels_done, $2::smallint) >= $3::int THEN COALESCE(completed_at, now()) ELSE completed_at END,
-                robot        = robot || jsonb_build_object(\'from_guest\', true),
-                updated_at   = now()
+            SET levels_done = GREATEST(levels_done, $2::smallint),
+                robot = CASE WHEN COALESCE((robot->>\'hockey_done\')::int,0) < $2::int
+                         THEN robot || jsonb_build_object(\'hockey_done\', $2::int, \'hockey\', $3::jsonb)
+                         ELSE robot END,
+                updated_at = now()
           WHERE user_id = $1',
-        [$uid, $guest, AIZ_LEVELS]
+        [$uid, $guest, json_encode($_SESSION['aizero_hockey'] ?? [])]
     );
+    if ($saved === false) return;
+    unset($_SESSION['aizero_hockey_done'], $_SESSION['aizero_hockey']);
     // Пройденные гостем уровни — и в таблицу уровней, чтобы статистика
     // сходилась с прогрессом (иначе повтор считался бы первой победой)
     gamecode_pg_exec(
@@ -248,9 +259,16 @@ function aiz_finish_attempt(int $uid, int $level, int $attemptId, string $result
 
     // ---------- гость: только сессия ----------
     if ($uid <= 0) {
-        $done = aiz_clamp_done((int)($_SESSION['aizero_done'] ?? 0));
+        $done = aiz_clamp_done((int)($_SESSION['aizero_hockey_done'] ?? 0));
         $first = $result === 'win' && $level === $done + 1;
-        if ($first) $_SESSION['aizero_done'] = $done = $level;
+        if ($result === 'win') {
+            if ($level === 5) $_SESSION['aizero_hockey']['final'] = $summary;
+            elseif ($level === 4) $_SESSION['aizero_hockey']['academy'] = $summary;
+            elseif ($level === 3) $_SESSION['aizero_hockey']['motion'] = $summary;
+            elseif ($level === 2) $_SESSION['aizero_hockey']['trick'] = $summary;
+            else $_SESSION['aizero_hockey'] = $summary + ($_SESSION['aizero_hockey'] ?? []);
+        }
+        if ($first) $_SESSION['aizero_hockey_done'] = $done = $level;
         return ['done' => $done, 'completed' => $done >= AIZ_LEVELS, 'first_win' => $first];
     }
 
@@ -278,17 +296,23 @@ function aiz_finish_attempt(int $uid, int $level, int $attemptId, string $result
         );
         $first = is_array($w) && $w && (int)$w[0]['wins'] === 1;
     }
-    // Следующий уровень открывается, только если пройден ровно очередной
+    // Сохраняем обученную сеть и снимки вместе с победой. Старое
+    // прохождение не открывает следующие арены хоккейной кампании.
     $p = gamecode_pg_query_all(
         'UPDATE aizero_progress
-            SET levels_done  = CASE WHEN $2::boolean AND levels_done = $3::int - 1 THEN $3::int ELSE levels_done END,
-                completed_at = CASE WHEN $2::boolean AND levels_done = $3::int - 1 AND $3::int >= $5::int
-                                    THEN COALESCE(completed_at, now()) ELSE completed_at END,
-                play_ms      = play_ms + $4::bigint,
-                updated_at   = now()
+            SET levels_done = CASE WHEN $2::boolean THEN GREATEST(levels_done,$3::smallint) ELSE levels_done END,
+                robot = CASE WHEN $2::boolean THEN robot || jsonb_build_object(
+                    \'hockey_done\', GREATEST(COALESCE((robot->>\'hockey_done\')::int,0),$3::int),
+                    \'hockey\', COALESCE(robot->\'hockey\', \'{}\'::jsonb) ||
+                        CASE WHEN $3::int = 2 THEN jsonb_build_object(\'trick\', $5::jsonb)
+                             WHEN $3::int = 3 THEN jsonb_build_object(\'motion\', $5::jsonb)
+                             WHEN $3::int = 4 THEN jsonb_build_object(\'academy\', $5::jsonb)
+                             WHEN $3::int = 5 THEN jsonb_build_object(\'final\', $5::jsonb)
+                             ELSE $5::jsonb END) ELSE robot END,
+                play_ms = play_ms + $4::bigint, updated_at = now()
           WHERE user_id = $1
-        RETURNING levels_done, completed_at',
-        [$uid, $result === 'win' ? 'true' : 'false', $level, $ms, AIZ_LEVELS]
+          RETURNING COALESCE((robot->>\'hockey_done\')::int,0) AS levels_done',
+        [$uid, $result === 'win' ? 'true' : 'false', $level, $ms, $json]
     );
     if (!is_array($p) || !$p) {
         gamecode_pg_exec('ROLLBACK');
@@ -308,7 +332,7 @@ function aiz_finish_attempt(int $uid, int $level, int $attemptId, string $result
     return [
         'streak'    => $streak,
         'done'      => aiz_clamp_done((int)$p[0]['levels_done']),
-        'completed' => !empty($p[0]['completed_at']),
+        'completed' => (int)$p[0]['levels_done'] >= AIZ_LEVELS,
         'first_win' => $first,
     ];
 }

@@ -27,7 +27,7 @@
     document.write('<link rel="icon" href="' + window.__assetUrl('../../img/ICON.PNG') + '" type="image/png">');
     document.write('<link rel="stylesheet" href="' + window.__assetUrl('css/style.css') + '">');
     document.write('<link rel="stylesheet" href="' + window.__assetUrl('css/mobile.css') + '">');
-    document.write('<link rel="stylesheet" href="' + window.__assetUrl('css/bridge.css') + '">');
+    document.write('<link rel="stylesheet" href="' + window.__assetUrl('css/hockey.css') + '">');
   </script>
 </head>
 <body>
@@ -46,7 +46,7 @@
     </div>
     <div class="menu-titles">
       <h1 class="menu-title pixel-text">AI <span class="accent">ZERO</span></h1>
-      <p class="menu-subtitle pixel-text">Научи робота НУЛИКА понимать данные</p>
+      <p class="menu-subtitle pixel-text">Научи Нулика защищать ворота</p>
     </div>
   </div>
 
@@ -64,11 +64,16 @@
 </div>
 
 <!-- ======================= КАК ИГРАТЬ ======================= -->
-<!-- Текст и анимацию добавим, когда будут готовы уровни -->
 <div id="s-howto" class="screen">
   <div class="howto-box">
     <h2 class="howto-title pixel-text">// КАК ИГРАТЬ</h2>
-    <p class="bridge-help">На мосту двигайся стрелками ← → или A и D. Прыгай пробелом. Подойди к предмету и нажми E, чтобы взять его или включить прибор. На телефоне используй кнопки под игрой.</p>
+    <p>Нажми на шайбу или наведи на неё объектив стрелками ← →. После двух фото камера будет снимать сама.</p>
+    <p>Двигай Нулика мышью, пальцем или стрелками. Лови шайбы! Нулик запомнит цвет и куда прилетела шайба, даже если ты пропустишь.</p>
+    <p>Собери 12 примеров и отбей хотя бы 5 шайб. Затем НУЛИК попробует сам!</p>
+    <p>Во второй игре ты нападаешь. Проведи шайбу через кольцо. После гола покажи Нулику, куда попала шайба. В финале цель подсвечена жёлтым.</p>
+    <p>В «Слепой зоне» удерживай «Назад» или пробел. Отпусти на жёлтой линии и по двум кадрам выбери, куда летит шайба.</p>
+    <p>В «Академии» перетащи каждого тренера на место под шайбой. За удачный приём Нулик получит звезду.</p>
+    <p>В финале играем до 4 голов. Веди шайбу мышью, пальцем или стрелками. Когда линия станет зелёной, отпусти или нажми пробел. На добивании успей в подсвеченный угол!</p>
     <button class="btn-prim pixel-text" id="btn-howto-back" type="button">[ ПОНЯТНО ]</button>
   </div>
 </div>
@@ -89,51 +94,12 @@
 <div id="s-game" class="screen">
   <div class="hud">
     <div class="hud-lv">
-      <span class="hud-lbl pixel-text" id="h-lnum">УРОВЕНЬ 1/10</span>
+      <span class="hud-lbl pixel-text" id="h-lnum">УРОВЕНЬ 1/5</span>
       <span class="hud-lvname pixel-text" id="h-lname"></span>
     </div>
-    <!-- телефон: таблица данных — панель снизу по этой кнопке -->
-    <button class="dt-btn pixel-text hidden" id="btn-table" type="button">ТАБЛИЦА <b id="dt-btn-n"></b></button>
     <button class="btn-esc pixel-text" id="btn-esc" type="button">[ МЕНЮ ]</button>
   </div>
-  <!-- цель уровня и этапы: путь данных от датчиков до модели -->
-  <div class="pipe hidden" id="pipe">
-    <div class="pipe-goal pixel-text" id="pipe-goal"></div>
-    <ol class="pipe-steps pixel-text" id="pipe-steps"></ol>
-  </div>
-
-  <div class="field" id="field">
-    <!-- Сцена уровня: робот и сканер, задание, рабочая зона (её заполняет
-         модуль уровня, js/levelN.js) и таблица данных -->
-    <div class="stage" id="stage">
-      <div class="st-main">
-        <div class="st-top">
-          <div class="zero zero--level">
-            <canvas class="zero-cv" id="zero-level" aria-label="Робот НУЛИК"></canvas>
-            <div class="zero-bubble pixel-text" id="zero-level-bubble"></div>
-          </div>
-          <div class="scan hidden" id="scan">
-            <span class="scan-lbl pixel-text">ЧТО ВИДИШЬ ТЫ</span>
-            <canvas class="scan-cv" id="scan-cv" aria-label="Сканер"></canvas>
-          </div>
-          <!-- что приходит в модель: только числа, без картинки -->
-          <div class="eye hidden" id="eye">
-            <div class="eye-h pixel-text">ЧТО ВИДИТ НУЛИК</div>
-            <div class="eye-body pixel-text" id="eye-body"></div>
-          </div>
-        </div>
-        <div class="task">
-          <div class="task-main pixel-text" id="task-main"></div>
-          <div class="task-sub pixel-text" id="task-sub"></div>
-        </div>
-        <div class="work" id="work"></div>
-      </div>
-      <aside class="dtable hidden" id="dtable">
-        <div class="dt-title pixel-text"><span>// ТАБЛИЦА ДАННЫХ</span><span class="dt-count" id="dt-count"></span><span class="dt-close">[ ЗАКРЫТЬ ]</span></div>
-        <div class="dt-wrap"><table class="dt pixel-text" id="dt"></table></div>
-      </aside>
-    </div>
-  </div>
+  <div id="work"></div>
 </div>
 
 <!-- ======================= ИТОГ УРОВНЯ ======================= -->
@@ -148,7 +114,7 @@
     <div class="result-streak pixel-text" id="r-streak"></div>
     <div class="result-btns">
       <button class="btn-prim btn-prim--green pixel-text hidden" id="btn-nextlvl" type="button">[ СЛЕДУЮЩИЙ УРОВЕНЬ ]</button>
-      <button class="btn-sec pixel-text hidden" id="btn-replay-bridge" type="button">[ ЕЩЁ РАЗ ]</button>
+      <button class="btn-sec pixel-text hidden" id="btn-replay" type="button">[ ЕЩЁ РАЗ ]</button>
       <button class="btn-sec pixel-text" id="btn-menu" type="button">[ МЕНЮ ]</button>
     </div>
   </div>
@@ -159,14 +125,16 @@
 <script>document.write('<script src="' + window.__assetUrl('../../js/wip-guard.js') + '"><\/script>')</script>
 <script>document.write('<script src="' + window.__assetUrl('../../js/leaderboard.js') + '"><\/script>')</script>
 <script>document.write('<script src="' + window.__assetUrl('js/robot.js') + '"><\/script>')</script>
-<script>document.write('<script src="' + window.__assetUrl('js/scanner.js') + '"><\/script>')</script>
-<script>document.write('<script src="' + window.__assetUrl('js/drag.js') + '"><\/script>')</script>
-<script>document.write('<script src="' + window.__assetUrl('js/level1.js') + '"><\/script>')</script>
-<script>document.write('<script src="' + window.__assetUrl('js/hunt-lab.js') + '"><\/script>')</script>
-<script>document.write('<script src="' + window.__assetUrl('js/hunt-tools.js') + '"><\/script>')</script>
-<script>document.write('<script src="' + window.__assetUrl('js/level2.js') + '"><\/script>')</script>
-<script>document.write('<script src="' + window.__assetUrl('js/bridge-art.js') + '"><\/script>')</script>
-<script>document.write('<script src="' + window.__assetUrl('js/level3.js') + '"><\/script>')</script>
+<script>document.write('<script src="' + window.__assetUrl('js/rink.js') + '"><\/script>')</script>
+<script>document.write('<script src="' + window.__assetUrl('js/hockey.js') + '"><\/script>')</script>
+<script>document.write('<script src="' + window.__assetUrl('js/trick-art.js') + '"><\/script>')</script>
+<script>document.write('<script src="' + window.__assetUrl('js/trick.js') + '"><\/script>')</script>
+<script>document.write('<script src="' + window.__assetUrl('js/motion-art.js') + '"><\/script>')</script>
+<script>document.write('<script src="' + window.__assetUrl('js/motion.js') + '"><\/script>')</script>
+<script>document.write('<script src="' + window.__assetUrl('js/academy-art.js') + '"><\/script>')</script>
+<script>document.write('<script src="' + window.__assetUrl('js/academy.js') + '"><\/script>')</script>
+<script>document.write('<script src="' + window.__assetUrl('js/final-art.js') + '"><\/script>')</script>
+<script>document.write('<script src="' + window.__assetUrl('js/final.js') + '"><\/script>')</script>
 <script>document.write('<script src="' + window.__assetUrl('js/game.js') + '"><\/script>')</script>
 </body>
 </html>

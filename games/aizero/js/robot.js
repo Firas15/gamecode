@@ -675,6 +675,8 @@
         return sc;
       },
       destroy() {
+        const index = all.findIndex(bot => bot.destroy === this.destroy);
+        if (index >= 0) all.splice(index, 1);
         cancelAnimationFrame(raf);
         canvas.removeEventListener('pointerdown', onTap);
         removeEventListener('pointermove', onPoint);

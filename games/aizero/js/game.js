@@ -1,12 +1,11 @@
 /* ============================================================
    AI ZERO — игра про машинное обучение
-   Игрок учит робота НУЛИКА готовить данные: 10 уровней по порядку.
+   Игрок учит робота НУЛИКА готовить данные: 5 уровней по порядку.
    Партию ведёт сервер (api/aizero.php): уровень — это ран из
    api/ping-game.php, открыт ли уровень и пройден ли он, решает сервер.
 
    Здесь общее: экраны, звук, фон, меню, паспорт навыков, связь
-   с сервером и «окружение» уровня. Механика каждого уровня — в своём
-   файле (js/level1.js …), уровни без файла пока заглушки.
+   с сервером и «окружение» уровня. Уровень регистрируется в AIZ_LEVELS.
 
    1. Звук             4. Как играть, паспорт навыков
    2. Звёздный фон     5. Сервер
@@ -106,55 +105,53 @@
   })();
 
   // ============================================================
-  // ДАННЫЕ — 10 уровней. Названия только для показа:
+  // ДАННЫЕ — 5 уровней. Названия только для показа:
   // сколько уровней и какие открыты, знает сервер (includes/aizero.php)
   // ============================================================
   const PALETTE = ['#00e5ff', '#39ff14', '#f5d800', '#ff8c1a', '#ff4d6d', '#b24bff'];
   const LEVELS = [
-    'ПРОБУЖДЕНИЕ',
-    'ОХОТА ЗА ОБРАЗЦАМИ',
-    'СЛОМАННЫЙ МОСТ',
-    'ВЫБРОСЫ',
-    'ДУБЛИ',
-    'БАЛАНС',
-    'МАСШТАБ',
-    'TRAIN / TEST',
-    'ГРАНИЦА',
-    'ЭКЗАМЕН',
-  ].map((name, i) => ({ id: i + 1, name, color: PALETTE[i % PALETTE.length] }));
-
-  // Паспорт навыков: за каждый пройденный уровень НУЛИК получает навык
-  const SKILLS = [
-    'УЧУСЬ НА ДАННЫХ', 'ПОДБОР ОБУЧАЮЩИХ ПРИМЕРОВ', 'ЧИНЮ ПРОПУСКИ', 'ЛОВЛЮ ВЫБРОСЫ', 'УБИРАЮ ДУБЛИ',
-    'ДЕРЖУ БАЛАНС', 'ВЫРАВНИВАЮ МАСШТАБ', 'ПРОВЕРЯЮСЬ ЧЕСТНО', 'ПРОВОЖУ ГРАНИЦУ', 'СДАЛ ЭКЗАМЕН',
-  ];
-  // «Память НУЛИКА» — короткая теория уровня (HTML: тексты наши, не от игрока)
+    'ПЕРВЫЙ СЕЙВ', 'ПЕРЕХИТРИ НУЛИКА', 'СЛЕПАЯ ЗОНА', 'АКАДЕМИЯ РОБОТОВ', 'ФИНАЛЬНЫЙ МАТЧ',
+  ].map((name, i) => ({ id: i + 1, name, color: PALETTE[i] }));
+  const SKILLS = ['УЧУСЬ НА ПРИМЕРАХ', 'ИСПРАВЛЯЮ ОШИБКИ', 'ВИЖУ ДВИЖЕНИЕ', 'УЧУСЬ ИГРАТЬ ПО-РАЗНОМУ', 'ИГРАЮ В КОМАНДЕ'];
   const MEMORY = {
     1: {
-      title: 'ДАННЫЕ > ОБУЧЕНИЕ > ПРЕДСКАЗАНИЕ',
+      title: 'КАК Я НАУЧИЛСЯ ОТБИВАТЬ ШАЙБЫ',
       lines: [
-        'Модель не видит мир. На вход ей приходят только числа с датчиков — <b>признаки</b>.',
-        'Один объект — одна <b>строка</b> таблицы, один признак — один <b>столбец</b>. Число без единиц измерения — <b>шум</b>: его отбрасывают.',
-        '<b>Метка</b> — правильный ответ, который дал человек. Строки с признаками и метками — <b>обучающая выборка</b>.',
-        'Обученная модель получает признаки нового объекта и ищет самые похожие примеры. Так работает <b>метод ближайших соседей</b> (kNN).',
-        'Банан и лимон оба жёлтые: по одному признаку их не различить. Нужно <b>несколько признаков</b>.',
-        'Модель знает только то, что было в данных. Объект, которого не было в выборке, она <b>не узнает</b>.',
+        'Со снимка я беру <b>цвет шайбы</b>. Это признак.',
+        'Куда прилетела шайба? Это <b>правильный ответ</b>. Вместе со снимком он образует пример.',
+        'На тренировке синие летели <b>влево</b>, красные — <b>вправо</b>. Моя нейросеть научилась по цвету <b>предсказывать сторону</b> нового броска.',
       ],
     },
     2: {
-      title: 'ПРИМЕРЫ, КОТОРЫХ НЕ ХВАТАЛО',
+      title: 'КАК Я ИСПРАВИЛ СВОЙ ПРОГНОЗ',
       lines: [
-        'По ошибке можно понять, <b>какого примера не хватает</b> в учебной выборке.',
-        'Короткий банан помог узнать похожие бананы. Понадобился и крупный лимон, чтобы НУЛИК снова различал оба фрукта.',
-        'После обучения проверь и старые ошибки, и <b>новые примеры</b>.',
+        'Я смотрел только на <b>цвет</b> и пропустил шайбу с молнией.',
+        'Ты показал, куда она попала. Я сравнил <b>прогноз с ответом</b> и научился учитывать молнию.',
+        'Без молнии действую как раньше. С молнией выбираю <b>другую сторону</b>.',
       ],
     },
     3: {
-      title: 'КАК ЗАПОЛНИТЬ ПРОПУСК',
+      title: 'КАК Я УВИДЕЛ ДВИЖЕНИЕ',
       lines: [
-        'Если весы молчат, вес <b>неизвестен</b>. Это не ноль.',
-        'Чтобы заполнить пропуск, найди <b>похожий пример</b>. Для двух близких по размеру фруктов мы взяли средний вес.',
-        'Знак ≈ означает «примерно». Когда сможешь, <b>проверь догадку</b> настоящим измерением.',
+        'Один кадр показывает, <b>где</b> шайба. Два кадра по порядку показывают, <b>как она движется</b>.',
+        'После отскока я сравниваю два положения и предсказываю, где шайба выйдет из тумана.',
+        'Я научился этому на твоих примерах. На свободном льду мне по-прежнему помогают цвет и молния.',
+      ],
+    },
+    4: {
+      title: 'КАК Я УЧИЛСЯ ЗА НАГРАДЫ',
+      lines: [
+        'Цвет, молния и движение помогают понять, <b>куда</b> летит шайба. Дальше нужно выбрать <b>приём</b>.',
+        'За сейв я получал звезду. После каждой попытки запоминал, насколько хорошо приём работает для такого броска.',
+        'На экзамене я выбирал приём с лучшей оценкой. Это <b>обучение с подкреплением</b>.',
+      ],
+    },
+    5: {
+      title: 'КАК МЫ ВЫИГРАЛИ КУБОК',
+      lines: [
+        'По <b>цвету и молнии</b> я угадывал сторону. После отскока сравнивал <b>два кадра</b>.',
+        'Для каждой шайбы я выбирал <b>приём</b>, который приносил звёзды. А ты забивал голы!',
+        'На тренировке я учился. В матче применил знания к <b>новым броскам</b>. Это называют обобщением.',
       ],
     },
   };
@@ -170,6 +167,7 @@
   let screen = 'menu';
   function show(name) {
     screen = name;
+    Object.entries(screens).forEach(([k, el]) => { el.inert = k !== name; });
     Object.entries(screens).forEach(([k, el]) => el.classList.toggle('active', k === name));
     document.body.classList.toggle('in-game', name === 'game');
     if (name === 'menu') loadProgress();
@@ -187,10 +185,7 @@
   // На большом мониторе интерфейс увеличивается одним множителем
   // (CSS zoom) шагом 1/8 — ровно настолько, чтобы всё помещалось в окно
   // без прокрутки. MENU_H — высота меню при масштабе 1; шапка уровня
-  // масштабируется так же. Сцену уровня подгоняет fitStage(): один масштаб
-  // на весь уровень — по STAGE_H, высоте самого высокого этапа.
-  // Пиксель-арт (робот, сканер, плитки таблицы) — целое число экранных
-  // пикселей на пиксель рисунка.
+  // масштабируется так же. Размер поля выбирается в hockey.js.
   // ============================================================
   // Телефон (до 760px) — без прокрутки: меню и сцена уровня свёрстаны под
   // экран 375×667; на экране ниже zoom чуть уменьшается (до 0.75).
@@ -219,7 +214,7 @@
   applyUi();
 
   // ============================================================
-  // РОБОТ НУЛИК (js/robot.js) и СКАНЕР (js/scanner.js)
+  // РОБОТ НУЛИК (js/robot.js)
   // ============================================================
   const voice = { beep, noise };
   const menuBot = ZeroBot.create($('zero-menu'), Object.assign({
@@ -229,79 +224,15 @@
   function fitMenu() { const s = isPhone() ? 1 : artScale(2, UI); menuBot.fit(ZeroBot.W * s, ZeroBot.H * s, s, s); }
   fitMenu();
 
-  const levelBot = ZeroBot.create($('zero-level'), Object.assign({
-    bubble: $('zero-level-bubble'), sleepAfter: 45000,
-  }, voice));
-  const scanner = AIZScanner.create($('scan-cv'));
+  addEventListener('resize', () => { applyUi(); fitMenu(); });
 
-  // Робот и сканер на уровне — ×2 (крупнее их делает zoom сцены), целое число
-  // экранных пикселей и не больше задуманного: тогда сцена, подогнанная по
-  // высоте с роботом ×2, влезает всегда. Телефон: робот ×1.5, сканер ×1.
-  function artFit(rs, ss) { levelBot.fit(ZeroBot.W * rs, ZeroBot.H * rs, rs, rs); scanner.fit(ss); }
-  function artDesign() { if (isPhone()) artFit(1.5, 1); else artFit(2, 2); }
-  function fitLevel() {
-    if (isPhone()) artFit(1.5, 1);
-    // меньше 1 целые пиксели дали бы робота в 1 экранный пиксель — слишком мелко: тогда ровно ×2
-    else { const s = FIT >= 1 ? artScale(2, FIT, false) : 2; artFit(s, s); }
-    stageEl.style.setProperty('--art16', 16 * artScale(2, FIT) + 'px');
-  }
-
-  // МАСШТАБ СЦЕНЫ (только ПК): FIT — итоговый zoom сцены на экране, шаг 1/16.
-  // Вёрстка статична весь уровень: масштаб выбирается при старте (и при смене
-  // размера окна) так, чтобы без прокрутки влез любой этап. STAGE_H — высота
-  // самого высокого этапа при zoom 1 (робот ×2, место под таблицу занято с
-  // начала уровня). Новый уровень обязан влезать в STAGE_H; если вдруг не влез —
-  // сцена уменьшится, а не уедет под прокрутку.
-  const stageEl = $('stage');
-  const STEP = 1 / 16, MIN_FIT = 0.75, STAGE_H = 720, PHONE_STAGE_H = 566;
-  let FIT = 1, growUntil = 0;
-  function setFit(t) { FIT = t; stageEl.style.zoom = t / UI_GAME; fitLevel(); }
-  function fitStage(free) {
-    if (free) growUntil = performance.now() + 1500;
-    if (screen !== 'game' || stageEl.classList.contains('bridge-stage')) return;
-    const was = FIT, phone = isPhone();
-    const avail = $('field').clientHeight * UI_GAME;   // высота поля на экране
-    artDesign();
-    const nat = Math.max(phone ? PHONE_STAGE_H : STAGE_H, stageEl.offsetHeight); // высота сцены без zoom
-    fitLevel();
-    if (!avail || !nat) return;
-    const maxT = phone ? 1 : Math.min(innerWidth / BASE_W, 2);
-    const t = Math.max(MIN_FIT, Math.floor(Math.min(maxT, avail / nat) / STEP + 1e-6) * STEP);
-    if (t > FIT && performance.now() > growUntil) return;
-    if (t !== FIT) setFit(t);
-    // на всякий случай: если всё же не влезла — ещё на шаг меньше
-    while (FIT > MIN_FIT && stageEl.offsetHeight * FIT > avail + 1) setFit(FIT - STEP);
-    if (FIT !== was) resizeHooks.forEach(fn => fn());
-  }
-  const stageRO = new ResizeObserver(() => fitStage(false));
-  stageRO.observe(stageEl);
-  stageRO.observe($('field'));
-  // и на любое изменение содержимого уровня (одна проверка на пачку изменений)
-  let fitQueued = false;
-  new MutationObserver(() => {
-    if (fitQueued) return;
-    fitQueued = true;
-    queueMicrotask(() => { fitQueued = false; fitStage(false); });
-  }).observe($('s-game'), { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class'] });
-
-  let resizeHooks = [];
-  addEventListener('resize', () => {
-    applyUi();
-    fitMenu();
-    if (screen !== 'game') return;
-    fitLevel();
-    resizeHooks.forEach(fn => fn());
-    fitStage(true);
-  });
-
-  // ============================================================
   // 3. МЕНЮ — карточки уровней; закрытые с замком
   // ============================================================
   let done = 0;   // сколько уровней пройдено (по ответу сервера)
 
   function renderLevels() {
     $('level-cards').innerHTML = LEVELS.map(l => {
-      const locked = l.id > done + 1;
+      const locked = !window.AIZ_LEVELS[l.id] || l.id > done + 1;
       return `<button class="level-card${locked ? ' locked' : ''}${l.id <= done ? ' done' : ''}" type="button" data-level="${l.id}"
         style="--c:${l.color}" aria-label="Уровень ${l.id}: ${esc(l.name)}${locked ? ' (закрыт)' : ''}">
         ${locked ? LOCK : ''}
@@ -331,7 +262,7 @@
     if (b.classList.contains('locked')) {
       sfx.locked();
       b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
-      toast('Сначала пройди уровень ' + (id - 1), true);
+      toast(!window.AIZ_LEVELS[id] ? 'Эта арена ещё строится' : 'Сначала пройди уровень ' + (id - 1), true);
       return;
     }
     sfx.click();
@@ -339,7 +270,7 @@
   });
 
   // ============================================================
-  // 4. КАК ИГРАТЬ — текст появится вместе с уровнями
+  // 4. КАК ИГРАТЬ
   // ============================================================
   $('btn-howto').addEventListener('click', () => { sfx.click(); show('howto'); });
   $('btn-howto-back').addEventListener('click', () => { sfx.click(); show('menu'); });
@@ -408,225 +339,14 @@
   let token = 0;          // номер запуска: старые таймеры уровня не трогают новый
   let mod = null;         // запущенный модуль уровня
 
-  // звуки уровня
-  Object.assign(sfx, {
-    plug:   () => { beep(180, 0.05, 'square', 0.1); beep(900, 0.05, 'square', 0.08, 0.05); },
-    spark:  () => { noise(0.2, { freq: 4000, to: 800, vol: 0.14 }); beep(90, 0.12, 'sawtooth', 0.07); },
-    ok:     () => { beep(660, 0.05, 'square', 0.08); beep(990, 0.07, 'square', 0.08, 0.05); },
-    bad:    () => { beep(220, 0.08, 'square', 0.09); beep(160, 0.12, 'square', 0.09, 0.08); },
-    crunch: () => { noise(0.16, { freq: 900, to: 200, vol: 0.16, filter: 'lowpass' }); },
-    row:    () => [523, 784, 1047].forEach((n, i) => beep(n, 0.08, 'square', 0.09, i * 0.07)),
-    scan:   () => noise(0.9, { freq: 600, to: 2400, vol: 0.05 }),
-  });
-
-  function setTask(main, sub, bad) {
-    const m = $('task-main');
-    m.textContent = main;
-    m.classList.toggle('bad', !!bad);
-    m.classList.remove('pop'); void m.offsetWidth; m.classList.add('pop');
-    if (sub != null) $('task-sub').textContent = sub;
-  }
-
-  // пиксельные частицы: разлетаются из центра элемента
-  function burst(el, colors, n) {
-    const r = el.getBoundingClientRect();
-    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    for (let i = 0; i < n; i++) {
-      const p = document.createElement('div');
-      p.className = 'px-particle';
-      const a = Math.random() * Math.PI * 2, d = 24 + Math.random() * 46;
-      p.style.left = cx + 'px'; p.style.top = cy + 'px';
-      p.style.background = colors[i % colors.length];
-      p.style.setProperty('--dx', Math.round(Math.cos(a) * d / 4) * 4 + 'px');
-      p.style.setProperty('--dy', Math.round(Math.sin(a) * d / 4) * 4 + 'px');
-      document.body.appendChild(p);
-      setTimeout(() => p.remove(), 950);
-    }
-  }
-  // где на экране купол робота
-  function domePoint() {
-    const r = $('zero-level').getBoundingClientRect();
-    return { x: r.left + r.width * 44 / ZeroBot.W, y: r.top + r.height * 27 / ZeroBot.H };
-  }
-  // пиксели из элемента улетают в купол — «запомнил»
-  function flyToDome(el, colors, n) {
-    const r = el.getBoundingClientRect(), d = domePoint();
-    for (let i = 0; i < n; i++) {
-      const p = document.createElement('div');
-      p.className = 'px-dot';
-      const x = r.left + Math.random() * r.width, y = r.top + Math.random() * r.height;
-      p.style.left = x + 'px'; p.style.top = y + 'px';
-      p.style.background = colors[i % colors.length];
-      document.body.appendChild(p);
-      const a = p.animate([
-        { transform: 'translate(0,0)', opacity: 1 },
-        { transform: `translate(${d.x - x}px, ${d.y - y}px)`, opacity: 0.9 },
-      ], { duration: 500 + Math.random() * 250, delay: i * 18, easing: 'steps(10)', fill: 'forwards' });
-      a.onfinish = () => p.remove();
-    }
-  }
-  // «каша» из чисел летит из сканера в голову робота
-  function garbage(text) {
-    const s = $('scan-cv').getBoundingClientRect(), d = domePoint();
-    const p = document.createElement('div');
-    p.className = 'garb pixel-text';
-    p.textContent = text;
-    const x = s.left + s.width * (0.3 + Math.random() * 0.4), y = s.top + s.height * 0.4;
-    p.style.left = x + 'px'; p.style.top = y + 'px';
-    p.style.color = PALETTE[Math.floor(Math.random() * PALETTE.length)];
-    document.body.appendChild(p);
-    const a = p.animate([
-      { transform: 'translate(-50%,-50%)', opacity: 0 },
-      { transform: `translate(calc(-50% + ${(d.x - x) / 2}px), calc(-50% + ${(d.y - y) / 2 - 40}px))`, opacity: 1, offset: 0.45 },
-      { transform: `translate(calc(-50% + ${d.x - x}px), calc(-50% + ${d.y - y + 20}px))`, opacity: 0 },
-    ], { duration: 1100, easing: 'steps(12)', fill: 'forwards' });
-    a.onfinish = () => p.remove();
-    beep(400 + Math.random() * 900, 0.03, 'square', 0.04);
-  }
-
-  // ============================================================
-  // ТАБЛИЦА ДАННЫХ (справа, на телефоне — под полем)
-  // cols: [{ t, kind: 'obj' | 'feat' | 'label', icon }] — признаки подряд
-  // объединяются шапкой «ПРИЗНАКИ», метка отделена как ответ.
-  // Значение ячейки: строка или { t, sw } (sw — цвет квадратика).
-  // ============================================================
-  let tCols = [], tRows = 0, tFilled = 0;
-  function buildTable(cols, n) {
-    tCols = cols.map(c => typeof c === 'string' ? { t: c, kind: 'feat' } : c);
-    tRows = n; tFilled = 0;
-    const nFeat = tCols.filter(c => c.kind === 'feat').length;
-    let top = '', sub = '', featDone = false;
-    for (const c of tCols) {
-      const ic = c.icon ? c.icon : '';
-      if (c.kind === 'feat') {
-        if (!featDone) { featDone = true; top += `<th class="th-group" colspan="${nFeat}">ПРИЗНАКИ</th>`; }
-        sub += `<th class="th-feat">${ic}${esc(c.t)}</th>`;
-      } else {
-        top += `<th class="th-${c.kind}" rowspan="2">${ic}${esc(c.t)}</th>`;
-      }
-    }
-    $('dt').innerHTML = `<thead><tr>${top}</tr><tr>${sub}</tr></thead>
-      <tbody>${Array.from({ length: n }, (_, i) =>
-        `<tr class="empty">${tCols.map(c => cellHtml(c, c.kind === 'obj' ? i + 1 : null)).join('')}</tr>`).join('')}</tbody>`;
-    tableCount();
-  }
-  let shownFilled = 0, peekTimer = 0;
-  function tableCount() {
-    const txt = tRows ? `${tFilled}/${tRows}` : '';
-    $('dt-count').textContent = txt;
-    $('dt-btn-n').textContent = txt;
-    // новая строка — кнопка «ТАБЛИЦА» мигает (на телефоне саму таблицу не видно)
-    if (tFilled > shownFilled) { const b = $('btn-table'); b.classList.remove('ping'); void b.offsetWidth; b.classList.add('ping'); }
-    shownFilled = tFilled;
-  }
-  // телефон: таблица — панель снизу
-  function openTable(on) { clearTimeout(peekTimer); $('dtable').classList.toggle('open', on); }
-  $('btn-table').addEventListener('click', () => { sfx.click(); openTable(!$('dtable').classList.contains('open')); });
-  $('dtable').addEventListener('click', () => { if (isPhone()) openTable(false); });
-  function cellInner(c, v, pic) {
-    const t = v != null && typeof v === 'object' ? v.t : v;
-    if (c.kind === 'obj') {
-      return `<span class="dt-tile${pic ? '' : ' empty'}">${pic ? `<img src="${fruitPic(pic)}" alt="">` : ''}<b class="dt-num">${esc(t)}</b></span>`;
-    }
-    if (t == null || t === '') return '<span class="dt-none">—</span>';
-    if (c.kind === 'label') return `<span class="dt-tag${t === '?' ? ' q' : ''}">${esc(t)}</span>`;
-    const sw = v && typeof v === 'object' && v.sw ? `<i class="dt-sw" style="background:${esc(v.sw)}"></i>` : '';
-    return sw + esc(t);
-  }
-  function cellHtml(c, v, pic) { return `<td class="c-${c.kind}">${cellInner(c, v, pic)}</td>`; }
-
-  // картинка фрукта для строки таблицы: тот же пиксельный спрайт, что в сканере
-  const picCache = {};
-  function fruitPic(kind) {
-    if (picCache[kind]) return picCache[kind];
-    const c = document.createElement('canvas');
-    c.width = c.height = 16;
-    const g = c.getContext('2d'), sp = AIZScanner.sprite(kind);
-    for (const [x, y, col] of sp.px.concat(sp.extra)) { g.fillStyle = col; g.fillRect(x, y, 1, 1); }
-    return (picCache[kind] = c.toDataURL());
-  }
-  // vals — значения по столбцам; pic — фрукт для плитки объекта (для человека, не для модели)
-  function addRow(vals, pic) {
-    const tr = $('dt').querySelector('tbody tr.empty');
-    if (!tr) return;
-    tr.classList.remove('empty');
-    tr.innerHTML = tCols.map((c, i) => cellHtml(c, vals[i], c.kind === 'obj' ? pic : null)).join('');
-    tr.classList.add('new');
-    setTimeout(() => tr.classList.remove('new'), 800);
-    tFilled++; tableCount();
-  }
-  function flashColumn(i) {
-    $('dt').querySelectorAll(`tr > :nth-child(${i + 1})`).forEach(c => c.classList.add('flash'));
-  }
-
-  // ячейки таблицы и подсветка строк (строки и столбцы — с нуля)
-  function rowEl(i) { return $('dt').querySelectorAll('tbody tr')[i] || null; }
-  function setCell(i, col, text) {
-    const tr = rowEl(i);
-    const td = tr && tr.children[col];
-    if (!td) return;
-    td.innerHTML = cellInner(tCols[col] || { kind: 'feat' }, text);
-    td.classList.remove('pop'); void td.offsetWidth; td.classList.add('pop');
-  }
-  function rowClass(i, cls, on) { const tr = rowEl(i); if (tr) tr.classList.toggle(cls, on); }
-
-  // цель уровня и этапы пути данных: ctx.pipe(['ДАТЧИКИ', …], 0, 'ЦЕЛЬ: …')
-  function setPipe(steps, active, goal) {
-    $('pipe').classList.remove('hidden');
-    if (goal != null) $('pipe-goal').textContent = goal;
-    $('pipe-steps').innerHTML = steps.map((t, i) =>
-      `<li class="${i < active ? 'done' : i === active ? 'on' : ''}">${esc(t)}</li>`).join('');
-  }
-  // «что видит НУЛИК»: null — спрятать
-  function setEye(html) {
-    $('eye').classList.toggle('hidden', html == null);
-    if (html != null) $('eye-body').innerHTML = html;
-  }
-
-  function makeCtx(my) {
-    const alive = () => my === token && screen === 'game';
-    return {
-      bot: levelBot, scanner, sfx, beep, noise, toast,
-      fruitPic,
-      stage: stageEl,
-      scan: $('scan'),
-      work: $('work'),
-      alive,
-      later(fn, ms) { setTimeout(() => { if (alive()) fn(); }, ms); },
-      task: setTask,
-      act: body => api('act', body),
-      finish: finishLevel,
-      onResize(fn) { resizeHooks.push(fn); },
-      showScanner(on) { $('scan').classList.toggle('hidden', !on); },
-      showTable(on) {
-        const t = $('dtable'), first = on && t.classList.contains('hidden');
-        if (first) { t.classList.remove('dt-in'); void t.offsetWidth; t.classList.add('dt-in'); }
-        if (!on) { t.classList.remove('dt-in'); openTable(false); }
-        t.classList.toggle('hidden', !on); $('stage').classList.toggle('with-table', on);
-        $('btn-table').classList.toggle('hidden', !on);
-        // телефон: таблица выезжает сама на пару секунд — показать, где она живёт
-        if (first && isPhone()) peekTimer = setTimeout(() => { openTable(true); peekTimer = setTimeout(() => openTable(false), 2800); }, 400);
-      },
-      table: buildTable, addRow, flashColumn, setCell, rowClass, rowEl,
-      pipe: setPipe, eye: setEye,
-      burst, flyToDome, garbage,
-    };
-  }
-
   function stopLevel() {
     token++;
-    if (mod && mod.stop) mod.stop();
+    mod?.stop();
     mod = null;
-    resizeHooks = [];
-    levelBot.hush();
-    scanner.clear();
-    // полосу этапов и «что видит НУЛИК» не прячем: экран уровня ещё гаснет,
-    // и сцена не должна дёрнуться у игрока на глазах — их сбросит startLevel
-    document.querySelectorAll('.garb, .px-dot, .drag-ghost').forEach(el => el.remove());
   }
 
   async function startLevel(id) {
-    if (busy) return;
+    if (busy || !window.AIZ_LEVELS[id]) return;
     busy = true;
     let play = null;
     try {
@@ -644,45 +364,35 @@
       busy = false;
     }
     stopLevel();
-    $('pipe').classList.add('hidden');
-    $('eye').classList.add('hidden');
     level = LEVELS.find(l => l.id === id);
     document.documentElement.style.setProperty('--lvl', level.color);
-    $('h-lnum').textContent = `УРОВЕНЬ ${level.id}/${LEVELS.length}`;
+    $('h-lnum').textContent = `УРОВЕНЬ ${id}/${LEVELS.length}`;
     $('h-lname').textContent = level.name;
-    $('work').innerHTML = '';
-    $('dtable').classList.add('hidden'); $('dtable').classList.remove('dt-in', 'open');
-    $('btn-table').classList.add('hidden'); shownFilled = 0;
-    $('stage').classList.remove('with-table');
-    $('scan').classList.add('hidden');
-    $('task-main').textContent = ''; $('task-sub').textContent = '';
-    levelBot.brain(0.25);
     sfx.start();
-    levelBot.powerOff(true);
     show('game');
-    $('field').scrollTop = 0;
-    fitLevel();
-    fitStage(true);
-
-    const ctx = makeCtx(token);
-    const L = window.AIZ_LEVELS && window.AIZ_LEVELS[id];
-    if (L && play) { mod = L.start(ctx, play); return; }
-
-    // уровень ещё не готов — заглушка: робот и кнопка «завершить»
-    setTask('УРОВЕНЬ ЕЩЁ СТРОИТСЯ', 'Пока его можно просто завершить');
-    $('work').innerHTML = '<div class="l1-final"><button class="btn-prim btn-prim--green pixel-text" id="btn-finish" type="button">[ ЗАВЕРШИТЬ УРОВЕНЬ ]</button></div>';
-    $('btn-finish').addEventListener('click', () => finishLevel($('btn-finish')));
-    ctx.later(() => levelBot.wake(() => levelBot.say('БИП?', { emotion: 'curious', ms: 2000 })), 500);
+    const my = token;
+    mod = window.AIZ_LEVELS[id].start({
+      work: $('work'), beep, noise, sfx, toast,
+      alive: () => my === token && screen === 'game',
+      act: body => api('act', body),
+      finish: finishLevel,
+      replay: () => startLevel(id),
+    }, play);
   }
 
-  async function finishLevel(btn) {
+  async function finishLevel(btn, onSaved) {
     if (busy) return;
     busy = true;
     if (btn) btn.disabled = true;
     try {
       const r = await api('finish');
       done = Number(r.done) || done;
-      showResult(r);
+      if (screen === 'game') {
+        if (onSaved) {
+          run = null;
+          onSaved(r, () => showResult(r));
+        } else showResult(r);
+      }
     } catch (e) {
       toast('Не получилось завершить уровень: ' + e.message, true);
     } finally {
@@ -698,21 +408,24 @@
     $('r-title').textContent = r.completed && last ? 'ИГРА ПРОЙДЕНА!' : 'УРОВЕНЬ ПРОЙДЕН';
     $('r-sub').textContent = `${level.id}. ${level.name}`;
     $('r-skill').innerHTML = `${r.first_win === false ? 'НАВЫК' : 'НОВЫЙ НАВЫК'}: <b style="color:${level.color}">${esc(SKILLS[level.id - 1])}</b>`;
-    const showSummary = level.id === 2 && Array.isArray(r.summary?.samples);
-    $('r-summary').classList.toggle('hidden', !showSummary && level.id !== 3);
-    $('btn-replay-bridge').classList.toggle('hidden', level.id !== 3);
-    if (level.id === 3) {
-      $('r-summary').textContent = 'МОСТ ВОССТАНОВЛЕН · ПРОВЕРОК ' + r.summary.checked + '/3';
-    }
-    if (showSummary) {
-      $('r-summary').textContent = `ВЕРНО: ${r.summary.correct}/6 · УЧЕБНЫЕ МЕСТА: ${r.summary.samples.length}/2`;
-    }
+    const stats = r.summary;
+    $('r-summary').classList.remove('hidden');
+    $('r-summary').textContent = level.id === 5
+      ? `МЫ ${stats.ours}:${stats.theirs} БУРЯ · СЕЙВЫ НУЛИКА ${stats.botSaves}`
+      : level.id === 4
+      ? `ЗВЁЗДЫ ${stats.saves}/6 · ЭКЗАМЕН ${stats.botSaves}/3`
+      : level.id === 3
+      ? `ПРОГНОЗЫ · ТЫ ${stats.guesses}/4 · НУЛИК ${stats.botSaves}/4`
+      : level.id === 2
+      ? `ИСПРАВЛЕНО ОШИБОК 2/2 · ПРОВЕРКА ${stats.botSaves}/4`
+      : `ТВОИ СЕЙВЫ ${stats.saves}/${stats.count} · ЛУЧШАЯ СЕРИЯ ${stats.best} · НУЛИК ${stats.botSaves}/3`;
+    $('btn-replay').classList.remove('hidden');
     $('r-memory').innerHTML = memoryHtml(level.id);
     $('r-memory').classList.toggle('hidden', !MEMORY[level.id]);
     $('r-passport').innerHTML = passportHtml(Math.max(done, level.id), level.id);
     const st = r.streak;
     $('r-streak').textContent = st ? `СЕРИЯ ПРОДЛЕНА: ${st.days} ДН. ПОДРЯД` + (st.reward > 0 ? ` · +${st.reward} КОИНОВ` : '') : '';
-    $('btn-nextlvl').classList.toggle('hidden', last);
+    $('btn-nextlvl').classList.toggle('hidden', last || !window.AIZ_LEVELS[level.id + 1]);
     sfx.win();
     show('result');
     $('s-result').scrollTop = 0;
@@ -754,7 +467,7 @@
   function toMenu() { quitLevel(); run = null; stopLevel(); sfx.click(); show('menu'); }
   $('btn-esc').addEventListener('click', toMenu);
   $('btn-menu').addEventListener('click', toMenu);
-  $('btn-replay-bridge').addEventListener('click', () => startLevel(3));
+  $('btn-replay').addEventListener('click', () => startLevel(level.id));
   $('btn-nextlvl').addEventListener('click', () => { if (level) startLevel(level.id + 1); });
 
   document.addEventListener('keydown', e => {

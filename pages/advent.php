@@ -1,4 +1,10 @@
 <?php
+require_once dirname(__DIR__) . '/includes/advent-access.php';
+if (!GC_ADVENT_ENABLED) {
+    header('Location: /', true, 302);
+    exit;
+}
+
 require_once dirname(__DIR__) . '/includes/auth.php';
 require_once dirname(__DIR__) . '/includes/advent.php';
 

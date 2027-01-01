@@ -222,6 +222,7 @@
 
   // ── Старт ──
 
+  /* Адвент завершён. Баннер и пункт меню отключены.
   function showAdvent() {
     const home = document.querySelector('.sidebar-nav .sidebar-link--games');
     const hero = document.querySelector('#heroWrap .hero-content');
@@ -252,6 +253,7 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showAdvent);
   else showAdvent();
+  */
 
   const cached = read();
   if (cached) {

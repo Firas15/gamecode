@@ -208,7 +208,7 @@ function shop_page_on(array $item, array $equipped): bool {
             ?>
             <div class="gc-shop-price <?= $has ? 'gc-shop-price--owned' : '' ?>">
               <?php if ($on): ?>НАДЕТО
-              <?php elseif (!empty($item['reward'])): ?>ПОДАРОК АДВЕНТА
+              <?php elseif (!empty($item['reward'])): ?>ПОЛУЧЕНО
               <?php elseif ($has): ?><?= $free ? 'БЕСПЛАТНО' : 'КУПЛЕНО' ?>
               <?php else: ?>
                 <?php shopPrice((int)$item['price'], $coupon); ?>

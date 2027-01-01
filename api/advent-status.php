@@ -1,4 +1,12 @@
 <?php
+require_once dirname(__DIR__) . '/includes/advent-access.php';
+if (!GC_ADVENT_ENABLED) {
+    http_response_code(410);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    exit('{"error":"event_ended"}');
+}
+
 
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/advent.php';

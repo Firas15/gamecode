@@ -47,7 +47,7 @@
       const auto=play.count>=play.lessons;
       const n=auto?play.tests:play.lessons;
       const k=auto?play.count-play.lessons:play.count;
-      el('stage').textContent=(auto?'ПРОВЕРКА':'ПРИМЕРЫ')+'  '+k+' / '+n;
+      el('stage').textContent=auto?'ТЫ '+play.guesses+'  :  '+play.botSaves+' НУЛИК':'ПРИМЕРЫ  '+k+' / '+n;
       el('track').innerHTML=Array.from({length:n},(_,i)=>'<i class="'+(i<k?'lit':'')+'"></i>').join('');
       s.memory=.75+.25*Math.min(1,play.count/play.lessons);
       portrait.brain(s.memory);
@@ -96,7 +96,7 @@
       if(s.mode!=='rewind'||s.held) return;
       source=key;s.held=true;s.frame=200;s.inBand=false;s.sign=-1;
       board('ПЕРЕМОТКА','КАДР 1',gold);
-      hint('Отпусти, когда шайба коснётся линии!');
+      hint('Как только линия станет зелёной, отпусти!');
       ctx.beep(420,.09,'triangle',.1);
     }
     function release(key) {
@@ -125,7 +125,7 @@
         return;
       }
       board('ПРОДОЛЖИ ПУТЬ','ОТ 1 К 2',gold);
-      hint(s.misses?'Следуй по зелёным точкам до ворот.':'Куда летит шайба? Нажми на участок ворот.');
+      hint(s.misses?'Продли след ещё на такой же шаг. Нажми на ворота.':'От 1 к 2, потом такой же шаг. Куда? Нажми на ворота.');
     }
     function choose(d) {
       if(s.mode!=='trace') return;
@@ -146,7 +146,7 @@
           s.framesHelp=true;
           s.choice=Math.round((2*s.shot.second-s.shot.first)/s.spacing);
           mode('wrong');board('ПО СЛЕДУ','ОТ 1 К 2',gold);
-          hint('Шайба продолжит путь по прямой. Попробуй ещё!');
+          hint('Смотри на огонёк. За то же время шайба пройдёт столько же.');
           ctx.beep(180,.18,'triangle',.1);
         }
       });
@@ -173,8 +173,9 @@
       board(s.saved?'СЕЙВ!':'ГОЛ!',direction(s.answer),s.saved?mint:gold);
       if(s.test) {
         status();
-        hint(s.guess===s.answer?'Точно! Ты верно угадал направление.':
-          'Шайба полетела '+direction(s.answer).toLowerCase()+'. Сравни со своим прогнозом!');
+        board(s.guess===s.answer?'УГАДАЛ!':'НЕ СОВПАЛО',direction(s.answer),s.guess===s.answer?mint:gold);
+        hint(s.guess===s.answer?'Точно! По очку за верный прогноз.':
+          'Твой прогноз — '+direction(s.guess).toLowerCase()+'. Шайба ушла '+direction(s.answer).toLowerCase()+'.');
       } else hint(s.demo?'Ой! Шайба отскочила и сменила направление.':'Два кадра и ответ — новый пример!');
       ctx.noise(.21,{freq:4100,to:540,vol:.18});
       ctx.beep(s.saved?660:180,.18,'triangle',.15);
@@ -198,7 +199,7 @@
         talk('От второго кадра до ворот столько же времени, сколько между кадрами. Продолжи след ещё на такой же шаг!', 'ПОПРОБУЮ',launch);
       } else if(play.count===play.lessons) {
         status();
-        talk('Давай угадывать вместе! Выбери, куда летит шайба. Я сделаю свой прогноз, а потом сравним.', 'НА ЛЁД',launch,'hello');
+        talk('Сыграем на точность! Четыре новых броска. Каждый из нас получит очко, если верно угадает сторону.', 'НА ЛЁД',launch,'hello');
       } else launch();
     }
     async function finish() {
@@ -238,6 +239,7 @@
           el('back').classList.toggle('lit',ok);
           if(ok) ctx.beep(990,.08,'triangle',.1);
           board(ok?'ОТПУСКАЙ!':'ПЕРЕМОТКА','КАДР 1',ok?mint:gold);
+          hint(ok?'Отпускай! Нашли первый кадр.':'Удерживай до зелёного сигнала');
         }
       } else if(s.mode==='lock' && s.age>.85) trace();
       else if(s.mode==='wrong' && s.age>1.25) trace();
@@ -249,7 +251,7 @@
         if(s.frame>=300) impact();
       } else if(s.mode==='impact') {
         s.after=s.age;
-        if(s.age>1.28) after();
+        if(s.age>(s.test?1.95:1.28)) after();
       }
       s.vx=(s.x-old)/dt;
     }

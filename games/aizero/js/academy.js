@@ -31,6 +31,7 @@
     const listeners=new AbortController();
     const on=(target,type,fn)=>target.addEventListener(type,fn,{signal:listeners.signal});
     const s={mode:'dialog',time:0,age:0,x:0,vx:0,memory:.75,mood:'idle',auto:true,after:1,
+      record:[],quiz:null,guesses:0,
       reduced:matchMedia('(prefers-reduced-motion: reduce)').matches};
     let frameId, last=0, next=null, busy=false, pointer=null, queue=[];
     function mode(m) {
@@ -77,14 +78,24 @@
       s.slots=play.slots;s.coaches=play.coaches;
       s.stars=s.test?play.botSaves:play.saves;
       s.plan=s.slots.map(a=>a.fixed);
-      s.selected=null;s.keySlot=null;
+      s.selected=null;s.keySlot=null;s.quiz=null;
       mode('plan');status();
-      hint(message||(s.test?'Нажми на шайбу. Я сам выберу приём!':
+      hint(message||(s.test?'Выбери шайбу для проверки':
         'Перетащи тренера на «+» под шайбой'));
     }
     function assign(i) {
-      if(i===null||s.slots[i].fixed) return;
-      if(s.test) {send({do:'test',rev:play.rev,slot:i});return;}
+      if(i===null) return;
+      if(s.quiz!==null) {
+        // Прогноз игрока остаётся в браузере. Вратарь решает по своим оценкам.
+        s.guess=s.coaches[i];
+        send({do:'test',rev:play.rev,slot:s.quiz});return;
+      }
+      if(s.slots[i].fixed) return;
+      if(s.test) {
+        s.quiz=i;s.keySlot=null;s.over=null;
+        hint('Какой приём я выберу? Нажми на тренера.');
+        ctx.sfx.click();return;
+      }
       if(!s.selected) {
         if(s.plan[i]) select(s.plan[i]);
         else hint('Сначала выбери тренера внизу');
@@ -119,7 +130,10 @@
       s.shot=a;s.p=0;s.x=0;s.vx=0;s.after=1;s.saved=false;s.mood='idle';
       mode('ready');
       if(s.demo) hint('Синяя! Жду её слева.');
-      else if(s.test) hint(labels[a.kind]+' · Я выбираю '+names[a.move]);
+      else if(s.test) {
+        if(s.guess===a.move) s.guesses++;
+        hint(s.guess===a.move?'Угадал! Я тоже выбрал '+names[a.move]+'!':'Твой прогноз — '+names[s.guess]+'. Мой выбор — '+names[a.move]+'.');
+      }
       else hint('Пробую приём «'+names[a.move]+'»');
       ctx.beep(520,.09,'triangle',.1);
     }
@@ -129,11 +143,12 @@
     }
     function impact() {
       mode('impact');s.after=0;s.saved=s.shot.saved;
+      if(!s.test&&!s.demo) s.record.push(s.shot);
       s.mood=s.saved?'happy':'sad';
       ctx.noise(.17,{freq:3400,to:260,vol:.18});
       if(s.saved) {
         s.stars++;status();
-        hint(s.test?'Сейв! Приём сработал на новом броске.':'Запомню эту пару. Она принесла мне звезду!');
+        hint(s.test?'Я выбрал приём, который приносил звёзды за такие шайбы.':'Запомню эту пару. Она принесла мне звезду!');
         ctx.beep(740,.12,'triangle',.12);ctx.beep(1120,.14,'triangle',.11,.11);
       } else {
         hint(s.demo?'Угадал сторону, но не успел!':tip[s.shot.kind]);
@@ -145,7 +160,7 @@
         talk('Я знал, куда ехать, но опоздал. Дай мне тренера для быстрого рывка!', 'ВЫБРАТЬ ТРЕНЕРА',openPlan,'confused');
       } else if(queue.length) launch(queue.shift());
       else if(play.phase==='done') {
-        talk('Я сам выбрал приёмы! Помню, за что получал звёзды. Такое обучение называют обучением с подкреплением.', 'ИТОГИ',finish,'happy');
+        talk('Совпало прогнозов — '+s.guesses+' из 3. Я выбирал приёмы по наградам. Так работает обучение с подкреплением!', 'ИТОГИ',finish,'happy');
       } else if(s.test) openPlan();
       else if(play.round===s.round) {
         const failed=play.last.find(a=>!a.saved);
@@ -155,7 +170,7 @@
       } else if(play.round===2) {
         talk('Новый бросок! Шайба летит над льдом. У нас есть третий тренер. Расставь всех троих!', 'РАССТАВИТЬ',openPlan,'hello');
       } else {
-        talk('Теперь экзамен! Выбери, какой шайбой меня проверить. Я сам решу, какой приём использовать.', 'ПРОВЕРИТЬ',openPlan,'hello');
+        talk('Теперь выбираю я! Нажми на шайбу и попробуй угадать мой приём. Твой ответ я не увижу.', 'ПРОВЕРИТЬ',openPlan,'hello');
       }
     }
     async function finish() {
@@ -165,7 +180,7 @@
     }
     function drive(dt) {
       s.time+=dt;s.age+=dt;
-      if(s.mode==='ready' && s.age>(s.test?1.34:1.04)) {
+      if(s.mode==='ready' && s.age>(s.test?2.1:1.04)) {
         mode('flight');
         ctx.noise(.16,{freq:2150,to:320,vol:.16});
         if(s.shot.bolt) hint('Молния меняет сторону!');
@@ -196,6 +211,7 @@
       return null;
     }
     function slot(p) {
+      if(s.quiz!==null) return p.y>=166 && p.y<=305?hit(p.x,3):null;
       return p.y>=57 && p.y<=(s.test?248:232)?hit(p.x,s.slots.length):null;
     }
     function cancel() {
@@ -211,7 +227,7 @@
         if(c===null) return;
         select(s.coaches[c]);
         if(s.selected!==s.coaches[c]) return;
-      } else if(i!==null && !s.slots[i].fixed) {
+      } else if(i!==null && (s.quiz!==null||!s.slots[i].fixed)) {
         if(!s.selected && s.plan[i] && !s.test) select(s.plan[i]);
       } else return;
       pointer=e.pointerId;canvas.setPointerCapture(pointer);
@@ -219,7 +235,7 @@
     on(canvas,'pointermove',e=>{
       if(s.mode!=='plan') return;
       const p=point(e),i=slot(p);
-      s.over=i!==null&&!s.slots[i].fixed?i:null;
+      s.over=i!==null&&(s.quiz!==null||!s.slots[i].fixed)?i:null;
       if(pointer===e.pointerId && s.selected) s.drag={...p,id:s.selected};
     });
     on(canvas,'pointerup',e=>{
@@ -243,16 +259,16 @@
             if(s.keySlot<0) s.keySlot=s.slots.findIndex(a=>!a.fixed);
             hint('Стрелками выбери шайбу, пробелом подтверди');
           } else if(!s.test && s.plan.every(Boolean)) run();
-          else if(s.test) s.keySlot=s.slots.findIndex(a=>!a.fixed);
+          else if(s.test) s.keySlot=s.quiz!==null?0:s.slots.findIndex(a=>!a.fixed);
           else select(s.coaches.find(id=>!s.plan.includes(id)));
         }
       } else if(s.mode==='plan'&&['ArrowLeft','ArrowRight'].includes(e.code)) {
         e.preventDefault();const d=e.code==='ArrowRight'?1:-1;
         if(s.keySlot!==null || s.test) {
-          const ids=s.slots.map((a,i)=>a.fixed?-1:i).filter(i=>i>=0);
+          const ids=s.quiz!==null?[0,1,2]:s.slots.map((a,i)=>a.fixed?-1:i).filter(i=>i>=0);
           const i=ids.indexOf(s.keySlot);
           s.keySlot=ids[i<0?0:(i+d+ids.length)%ids.length];
-          hint(labels[s.slots[s.keySlot].kind]+' · Пробел для выбора');
+          hint((s.quiz!==null?names[s.coaches[s.keySlot]]:labels[s.slots[s.keySlot].kind])+' · Пробел для выбора');
         } else {
           const ids=s.coaches.filter(id=>!s.slots.some(a=>a.fixed===id));
           const i=ids.indexOf(s.selected);

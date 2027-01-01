@@ -199,7 +199,19 @@
         puck(x,y,s.color);
         if(shot.bolt && !caught) bolt(x,y-16,.6);
       }
-      if(impact) glowBurst(finish,92,s.age/.72,caught?mint:gold);
+      if(impact) {
+        const missed=s.target&&!shot.hit;
+        const c=missed?'#ff739e':caught?mint:gold;
+        glowBurst(finish,92,s.age/.72,c);
+        if(s.target) {
+          panel(finish-28,115,56,19,c);
+          text(missed?'МИМО':'В ЦЕЛЬ',finish,124,7,ink);
+          if(missed) {
+            panel(X(.455*s.target)-28,115,56,19,gold);
+            text('ЦЕЛЬ',X(.455*s.target),124,7,ink);
+          }
+        }
+      }
     }
   }
   window.AIZTrickArt={draw};

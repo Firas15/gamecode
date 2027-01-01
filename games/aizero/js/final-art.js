@@ -236,8 +236,8 @@
       gamePuck(x,180);
     }
     function cover() {
-      const u=X(s.corner),on=abs(s.player-s.corner)<=23,c=on?mint:gold;
-      const r=side*.23;
+      const u=X(s.corner),on=s.onTarget,c=on?mint:gold;
+      const r=side*s.radius/100;
       light(u,220,r*1.6,c+'90');
       disk(u,224,r,12,ink);disk(u,224,r-2,10,c);disk(u,224,r-6,7,'#215987');
       for(const d of [-1,1]) {
@@ -247,10 +247,11 @@
           line(w,211,w-d*6,218,c,2);line(w-d*6,218,w,225,c,2);
         }
       }
-      if(!on) {panel(u-26,176,53,15,ink);text('СЮДА!',u,183,8,gold);}
-      const k=ease(p);
-      const v=131+57*k;
-      trail(mix(z,u,Math.max(0,k-.18)),v-12,mix(z,u,k),v,red);
+      if(!on) {panel(u-26,169,53,15,ink);text('СЮДА!',u,176,8,gold);}
+      const k=ease(p/.7);
+      const v=131+18*k+39*ease((p-.8)/.2);
+      rival(mix(cx,u,ease(p/.52)),132,false);
+      trail(mix(z,u,Math.max(0,k-.18*(1-k))),v-12,mix(z,u,k),v,red);
       gamePuck(mix(z,u,k),v,red);
     }
     function feedback() {
@@ -374,10 +375,20 @@
       m==='pass'?'ПАС':counter?'ДОБИВАНИЕ':shooting?'БРОСОК':ready||m==='recover'?'ТВОЯ АТАКА':'ФИНАЛ';
     board(after?'СЧЁТ':title,after?s.ours+' : '+s.theirs:defending?
       (m==='serve'?AIZAcademyArt.labels[a.kind]:AIZAcademyArt.names[a.move]):
-      counter?'ПРИКРОЙ!':ready?(s.clear?'БРОСАЙ!':'ИЩИ ПРОСВЕТ'):m==='pass'?'ТЕБЕ':'ЛЕДОВАЯ ЛИГА',counter?red:gold);
+      counter?(s.onTarget?'ДЕРЖИ!':'ПРИКРОЙ!'):ready?(s.clear?'БРОСАЙ!':'ИЩИ ПРОСВЕТ'):m==='pass'?'ТЕБЕ':'ЛЕДОВАЯ ЛИГА',counter?red:gold);
+    if(ready && s.read!==null) {
+      const lane=X(s.read*47),r=side*.24;
+      px(lane-r,62,2*r,30,'#ff315270');
+      px(lane-r,90,2*r,3,red);
+      for(let j=0;j<4;j++) {
+        const u=lane-r+r*j/2;
+        line(u,87,u+r*.36,64,'#ff789577',3);
+      }
+    }
     rival(X(s.keeper),87,true);
     if(s.guard!==null&&!defending) rival(X(s.guard),139,false);
     if(defending) rival(cx,132,false);
+    if(counter&&m!=='cover') rival(X(s.corner),132,false);
     netminder();
     if(m==='cover') cover();
     const wide=X(-76);
@@ -407,7 +418,7 @@
       const w=Math.min(side*1.6,251);
       panel(cx-w/2-3,341,w+6,13,ink);
       px(cx-w/2,344,w,7,'#253660');
-      px(cx-w/2,344,(1-p)*w,7,p>.74?red:gold);
+      px(cx-w/2,344,(1-p)*w,7,s.onTarget?mint:p>.74?red:gold);
     }
   }
   window.AIZFinalArt={draw};

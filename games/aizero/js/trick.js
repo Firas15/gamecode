@@ -48,7 +48,7 @@
     function board(title,sub,c) {s.board=title;s.sub=sub;s.boardColor=c;}
     function status() {
       const test=play.step>=3 && s.mode!=='learning';
-      document.getElementById('trick-stage').textContent=test?'ПРОВЕРКА':'ИСПРАВЛЕНО ОШИБОК';
+      document.getElementById('trick-stage').textContent=test?'ПОПАДАНИЯ В ЦЕЛЬ':'ИСПРАВЛЕНО ОШИБОК';
       const n=test?4:2, filled=test?play.botSaves:play.learned;
       document.getElementById('trick-steps').innerHTML=Array.from({length:n},(_,i)=>
         '<i class="'+(i<filled?'lit':'')+'"></i>').join('')+' '+filled+' / '+n;
@@ -102,6 +102,12 @@
       s.rings=(single?[first]:[first,!first]).map((bolt,i)=>({
         bolt,x:single?0:i===0?-.44:.44,glow:0
       }));
+      if(!single) sides.forEach((b,i)=>{
+        const label=s.rings[i].bolt?'МОЛНИЯ':'ЛЁД';
+        b.classList.add('ring-key');
+        b.classList.toggle('bolt',s.rings[i].bolt);
+        b.textContent=label;b.setAttribute('aria-label','Бросить через кольцо «'+label+'»');
+      });
       if(single) {
         board('ТВОЙ БРОСОК',first?'МОЛНИЯ':'ЛЁД',first?gold:null);
         hint('Проведи шайбу к кольцу и отпусти');
@@ -114,7 +120,7 @@
         hint(name(s.color)+' должна полететь '+dir+'. Выбери кольцо!');
         if(attempt) {
           const bolt=(s.color==='blue'?-1:1)!==s.target;
-          hint('Попробуй кольцо «'+(bolt?'Молния':'Лёд')+'». Цель — '+dir+'!');
+          hint(name(s.color)+' обычно летит '+sideName(s.color==='blue'?-1:1)+'. '+(bolt?'Молния меняет сторону.':'Лёд сохраняет сторону.'));
         }
       }
     }
@@ -154,17 +160,23 @@
       s.saved=a.prediction===a.side;s.after=0;
       s.mood=s.saved?'happy':'sad';
       board(s.saved?'СЕЙВ!':'ГОЛ!',sideName(a.side).toUpperCase(),s.saved?mint:gold);
-      if(!s.saved) hint('Я поехал '+sideName(a.prediction)+', а шайба — '+sideName(a.side)+'!');
+      if(s.target) {
+        board(a.hit?'В ЦЕЛЬ!':'МИМО ЦЕЛИ',a.hit?'НУЛИК ОТБИЛ':'НУЖНО '+sideName(s.target).toUpperCase(),a.hit?mint:'#ff7996');
+        hint(a.hit?'Ты попал в цель, а я угадал сторону!':'Ты бросил '+sideName(a.side)+'. Цель — '+sideName(s.target)+'.');
+      } else if(!s.saved) hint('Я поехал '+sideName(a.prediction)+', а шайба — '+sideName(a.side)+'!');
       else if(s.replay) hint('Исправил ошибку! Теперь я успел.');
-      else if(s.target) hint(a.hit?'В цель! Я отбил шайбу!':'Шайба ушла в другую сторону. Давай ещё!');
       else hint(name(a.color)+' без молнии. Я помню этот бросок!');
       if(s.target && a.hit) status();
       ctx.noise(.2,{freq:4600,to:500,vol:.2});
-      ctx.beep(s.saved?590:290,.18,'triangle',.16);
-      ctx.beep(s.saved?890:460,.22,'square',.05,.11);
+      const success=s.target?a.hit:s.saved;
+      ctx.beep(success?590:290,.18,'triangle',.16);
+      ctx.beep(success?890:460,.22,'square',.05,.11);
     }
     function review() {
-      sides.forEach(b=>b.hidden=false);
+      sides.forEach((b,i)=>{
+        b.hidden=false;b.classList.remove('ring-key','bolt');
+        b.textContent=i?'→':'←';b.setAttribute('aria-label',i?'Вправо':'Влево');
+      });
       mode('label');board('ГДЕ ШАЙБА?','ПОКАЖИ МНЕ',gold);
       hint('Нажми на ту половину ворот, куда попала шайба');
     }
@@ -184,7 +196,7 @@
       if(s.replay) {
         attempt=0;
         if(play.step===2) talk('Теперь я ловлю синюю и с молнией, и без неё! А сможешь забить красной?', 'БЕРУ КРАСНУЮ',aim,'happy',comparison('blue'));
-        else talk('У красной молния тоже меняет сторону! Теперь направь шайбу в жёлтую цель. Я попробую её поймать.', 'ПРОВЕРИТЬ',aim,'happy',comparison('red'));
+        else talk('Целься в жёлтую часть ворот. Я попробую отбить. Даже если поймаю, тебе засчитают попадание!', 'ПРОВЕРИТЬ',aim,'happy',comparison('red'));
       } else if(play.phase==='label') {
         if(s.step===1) talk('Я смотрел только на цвет. А молния повернула шайбу! Покажи, куда она попала.', 'ПОКАЗАТЬ',review,'confused');
         else review();
@@ -227,7 +239,7 @@
         if(s.progress>=1) impact();
       } else if(s.mode==='impact') {
         s.after=s.age;
-        if(s.age>(s.target?1.1:1.5)) after();
+        if(s.age>(s.target&&s.shot.hit?1.12:1.75)) after();
       } else if(s.mode==='learning') {
         const q=clamp((s.age-.7)/.7,0,1);
         s.x=46*s.shot.prediction*(1-q*q*(3-2*q));

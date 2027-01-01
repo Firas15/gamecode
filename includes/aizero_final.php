@@ -8,7 +8,7 @@ function aiz_final_init(array $memory): array {
     $st = aiz_academy_memory($memory) + [
         'scores'=>$memory['academy']['scores'],
         'phase'=>'attack','rev'=>0,'ours'=>0,'theirs'=>0,'botSaves'=>0,'blocks'=>0,
-        'shots'=>0,'last'=>null,'deck'=>[], 'incoming'=>null,
+        'shots'=>0,'last'=>null,'deck'=>[], 'incoming'=>null,'lanes'=>[],
     ];
     aiz_final_serve($st);
     return $st;
@@ -31,17 +31,23 @@ function aiz_final_serve(array &$st): void {
     $st['incoming'] = aiz_academy_resolve($st,$spec);
     $st['shots']++;
     // На добивании свободен угол напротив вратаря.
-    if ($st['phase']==='cover') $st['corner'] = -$st['incoming']['target']*56;
+    if ($st['phase']==='cover') {
+        $st['corner'] = -$st['incoming']['target']*($st['shots']<=2 ? 52 : random_int(28,61));
+    }
     aiz_final_defence($st);
 }
 
 function aiz_final_defence(array &$st): void {
     $n = min(3,$st['ours']);
+    // У «Бури» короткая память. Два броска подряд в одну зону — вратарь ждёт там.
+    $lanes=$st['lanes'];
+    $read=count($lanes)===2 && $lanes[0]===$lanes[1] ? $lanes[0] : null;
     $st['line'] = [
-        'start'=>random_int(0,628)/100, 'speed'=>1.55+.33*$n,
+        'read'=>$read,'start'=>random_int(0,628)/100, 'speed'=>1.65+.37*$n,
         'offset'=>random_int(0,628)/100, 'guard'=>$n>0 || $st['theirs']>=2,
-        'limit'=>$st['rev']===0 ? 0 : 9300-700*$n,
-        'coverMs'=>2300-170*$n,
+        'limit'=>$st['rev']===0 ? 0 : 7500-900*$n,
+        'coverMs'=>$st['shots']<=2 ? 2900 : 2040-180*$n,
+        'radius'=>$st['shots']<=2 ? 23 : 19-$n,
     ];
 }
 
@@ -75,16 +81,20 @@ function aiz_final_act(array &$st, array $body): array {
     } elseif ($phase==='attack') {
         // Координаты соперников в момент броска. Клиент передаёт только время и позицию.
         $t=$ms*.001*$line['speed'];
-        $keeper=(int)round(54*sin($line['start']+$t));
+        $keeper=$line['read']!==null ? $line['read']*47 : (int)round(54*sin($line['start']+$t));
         $guard=$line['guard'] ? (int)round(60*sin($line['offset']-1.23*$t)) : null;
         if ($line['limit'] && $ms>=$line['limit']) $event='steal';
         elseif ($guard!==null && abs($x-$guard)<=16) $event='guard';
         elseif (abs($x-$keeper)<=24) $event='stop';
         else $event='goal';
+        if ($event!=='steal') {
+            $st['lanes'][]=abs($x)<=23 ? 0 : ($x<0 ? -1 : 1);
+            if (count($st['lanes'])>2) array_shift($st['lanes']);
+        }
         $st['last']=compact('event','keeper','guard','x');
         if ($event==='goal') $st['ours']++;
     } else {
-        $saved=abs($x-$st['corner'])<=23 && $ms<=$line['coverMs'];
+        $saved=abs($x-$st['corner'])<=$line['radius'] && $ms<=$line['coverMs'];
         $st['last']=['event'=>$saved?'block':'against','x'=>$x,'corner'=>$st['corner']];
         if ($saved) $st['blocks']++;
         else $st['theirs']++;
@@ -96,7 +106,7 @@ function aiz_final_act(array &$st, array $body): array {
         $st['phase']='attack';
         aiz_final_defence($st);
     } else {
-        $st['phase']=in_array($st['last']['event'],['goal','against','miss'],true)?'attack':'cover';
+        $st['phase']=in_array($st['last']['event'],['against','miss'],true)?'attack':'cover';
         aiz_final_serve($st);
     }
     return ['play'=>aiz_final_public($st)];

@@ -48,11 +48,21 @@ function aiz_hockey_forward(array $net, array $shot): array {
     return [$score, $hidden, $inputs];
 }
 
-function aiz_hockey_train(array $samples): array {
+function aiz_hockey_train(array $samples, ?array &$history=null): array {
     $net = ['in' => [[.1,.1],[.3,0],[-.2,-.1],[-.1,0]], 'out' => [0,0,0,0,0]];
     // Градиентный спуск по логистической ошибке. Проходим примеры
     // несколько раз, включая шайбы, которые игрок не успел отбить.
-    for ($epoch = 0; $epoch < 16; $epoch++) {
+    for ($epoch = 0; $epoch <= 16; $epoch++) {
+        // Положение маркеров на шкале «влево — вправо» до и после каждого прохода.
+        if ($history !== null) {
+            $frame = [];
+            foreach (['blue','red'] as $color) {
+                $score = aiz_hockey_forward($net, ['color'=>$color])[0];
+                $frame[$color] = round(100/(1+exp(-$score)), 1);
+            }
+            $history[] = $frame;
+        }
+        if ($epoch === 16) break;
         foreach ($samples as $s) {
             [$score, $hidden, $inputs] = aiz_hockey_forward($net, $s);
             $delta = .08 * (($s['side'] > 0 ? 1 : 0) - 1 / (1 + exp(-$score)));
@@ -73,6 +83,7 @@ function aiz_hockey_public(array $st): array {
              'reach' => AIZ_HOCKEY_REACH, 'camera' => AIZ_CAMERA];
     if ($st['phase'] === 'play') $out['shot'] = $st['shots'][$st['count']] ?? $st['extra'];
     if ($st['phase'] === 'test') {
+        if (!$st['tested']) $out['history'] = $st['history'] ?? [];
         $out['shot'] = $st['test'][$st['tested']];
         $out['prediction'] = aiz_hockey_forward($st['net'], $out['shot'])[0] >= 0 ? 1 : -1;
     }
@@ -106,7 +117,8 @@ function aiz_hockey_act(array &$st, array $body): array {
             }
             break;
         case 'train':
-            $st['net'] = aiz_hockey_train($st['samples']);
+            $st['history'] = [];
+            $st['net'] = aiz_hockey_train($st['samples'], $st['history']);
             $first = random_int(0, 1) ? 1 : -1;
             $st['test'] = [];
             foreach ([$first, -$first, $first] as $side) {

@@ -4,7 +4,8 @@
   const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b));
   const ease=n=>clamp(n)**2*(3-2*clamp(n));
   const side=d=>d<0?'влево':'вправо';
-  const {names,labels}=AIZAcademyArt;
+  const {names}=AIZAcademyArt;
+  const lane=d=>['слева','по центру','справа'][d+1];
 
   function start(ctx,play) {
     ctx.work.classList.add('final');
@@ -55,15 +56,15 @@
       s.mode=m;s.age=0;s.p=0;s.limit=0;
       ctx.work.dataset.phase=m;
       el('pad').hidden=!playable();
-      el('shot').disabled=m!=='attack';
-      el('shot').textContent=m==='cover'?(play.corner<0?'← ВЛЕВО':'ВПРАВО →'):'БРОСОК';
+      el('shot').hidden=m==='cover';
       el('hint').textContent=words;
     }
     function score() {
       s.ours=play.ours;s.theirs=play.theirs;
       el('us').textContent=s.ours;el('them').textContent=s.theirs;
       el('round').textContent=s.ours===play.goal?'КУБОК НАШ!':s.theirs===play.goal?'МАТЧ ОКОНЧЕН':
-        Math.min(s.ours,s.theirs)===play.goal-1?'РЕШАЮЩИЙ ГОЛ':'ДО '+play.goal+' ГОЛОВ';
+        Math.min(s.ours,s.theirs)===play.goal-1?'РЕШАЮЩИЙ ГОЛ':
+        s.ours===play.goal-1?'ЕЩЁ ОДИН!':s.theirs===play.goal-1?'НУЖЕН БЛОК!':'ДО '+play.goal+' ГОЛОВ';
     }
     function talk(words,button,fn,face='hello') {
       next=fn;el('shade').hidden=false;
@@ -85,9 +86,12 @@
       for(const f of [tone,tone*1.012]) ctx.beep(f,.65,'sawtooth',.047);
       ctx.noise(.95,{freq:780,to:1400,vol:.23});
     }
+    function rivalX(t) {
+      return play.line.read!==null?47*play.line.read:Math.round(54*Math.sin(play.line.start+t));
+    }
     function lineup(ms) {
       const l=play.line, t=ms*.001*l.speed;
-      s.keeper=Math.round(54*Math.sin(l.start+t));
+      s.keeper=rivalX(t);
       s.guard=l.guard?Math.round(60*Math.sin(l.offset-1.23*t)):null;
       s.clear=Math.abs(s.player-s.keeper)>24 && (s.guard===null || Math.abs(s.player-s.guard)>16);
     }
@@ -100,13 +104,13 @@
       const initial=a.first||a.prediction;
       const words=a.bolt?color+' с молнией! Меняю сторону, еду '+side(initial)+'!':
         color+'! Еду '+side(initial)+'.';
-      mode('serve',s.counter?'Контратака! Я беру первую. Ты прикрой добивание!':words);
+      mode('serve',s.counter?'«Буря» атакует! Я беру первый бросок. Ты — второй!':words);
       s.call=words;
       ctx.beep(1280,.14,'triangle',.1);
     }
     function save() {
       s.after=0;s.vx=0;s.saved=s.shot.saved;s.mood=s.saved?'happy':'sad';
-      mode('save',s.saved?names[s.shot.move]+'! '+(s.counter?'Прикрой другой угол!':'Лови мой пас!'):'Не успел!');
+      mode('save',s.saved?names[s.shot.move]+'! '+(s.counter?'Встань в жёлтый круг!':'Лови мой пас!'):'Не успел!');
       hit(s.saved);
     }
     function pass() {
@@ -115,10 +119,12 @@
       ctx.noise(.26,{freq:2800,to:480,vol:.16});
     }
     function control(cover) {
-      mode(cover?'cover':'attack',cover?'Быстро в жёлтый круг!':
-        opening?'Двигайся вбок. Зелёная линия? Бросай!':'Бей по зелёной линии!');
+      s.read=play.line.read;
+      mode(cover?'cover':'attack',cover?'Зажми стрелку или коснись жёлтого круга!':
+        s.read!==null?'Два броска подряд '+lane(s.read)+'! Вратарь ждёт там. Бей в другое место!':
+        opening?'Двигайся вбок. Зелёная линия? Бросай!':'Найди просвет и брось до конца жёлтой полоски!');
       s.limit=cover?play.line.coverMs:play.line.limit;
-      s.corner=play.corner;
+      s.corner=play.corner;s.radius=play.line.radius;s.onTarget=false;s.warned=false;
       if(!cover) lineup(0);
       else ctx.beep(460,.23,'square',.07);
     }
@@ -152,11 +158,16 @@
     function result() {
       score();
       const words={
-        goal:'Гол! Вот это бросок!',against:'«Буря» забила на добивании.',
+        goal:s.read!==null?'Обманули вратаря! Он ждал шайбу '+lane(s.read)+'.':'Гол! Вот это бросок!',against:'«Буря» забила на добивании.',
         miss:'Шайба в наших воротах.',stop:'Вратарь отбил. Готовься к контратаке!',
         guard:'Защитник перехватил шайбу!',steal:'«Буря» забрала шайбу.',block:'Ты прикрыл угол! Снова атакуем.'
       };
       mode('result',words[s.event]);
+      if(s.event==='goal'||s.event==='against') {
+        const score=el(s.event==='goal'?'us':'them');
+        score.animate?.([{transform:'scale(1.7)',color:'#fff'},{transform:'scale(1)'}],
+          {duration:s.reduced?0:450,easing:'ease-out'});
+      }
       if(s.event==='goal'||s.event==='against'||s.event==='miss') {
         s.mood=s.event==='goal'?'happy':'sad';
         horn(s.event==='goal');
@@ -216,20 +227,37 @@
       } else if(s.mode==='pass'||s.mode==='recover') {
         s.p=clamp(s.age/(s.mode==='pass'?.83:.55));
         s.x=s.fromX*(1-ease(s.p));s.player=s.fromPlayer*(1-ease(s.p));
-        s.keeper=54*Math.sin(play.line.start)*ease(s.p)-a.target*41*(1-ease(s.p));
+        s.keeper=rivalX(0)*ease(s.p)-a.target*41*(1-ease(s.p));
         if(play.line.guard) s.guard=90+(60*Math.sin(play.line.offset)-90)*ease(s.p);
         if(s.p===1) {
           if(opening) talk('Я отдал тебе пас! Веди шайбу вбок. Как только линия станет зелёной, отпусти палец или нажми пробел.', 'В АТАКУ',()=>control(false));
           else control(false);
         }
       } else if(playable()) {
-        if(held) s.player=clamp(s.player+held*dt*119,-70,70);
+        if(held) {
+          const x=s.player+held*dt*119;
+          // При удержании стрелки тормозим в центре зоны, чтобы не проскочить её.
+          const reached=s.mode==='cover' && (s.corner-s.player)*held>=0 && (x-s.corner)*held>=0;
+          s.player=reached?s.corner:clamp(x,-70,70);
+        }
         const ms=Math.round(s.age*1000);
         s.p=s.limit?clamp(ms/s.limit):0;
+        if(s.p>.75&&!s.warned) {
+          s.warned=true;
+          if(!s.onTarget) ctx.beep(570,.09,'triangle',.1);
+        }
         if(s.mode==='attack') {
           lineup(ms);
           if(s.p===1) shoot();
-        } else if(s.p===1) send({do:'cover',rev:play.rev,x:Math.round(s.player),ms:s.limit});
+        } else {
+          const on=Math.abs(Math.round(s.player)-s.corner)<=s.radius;
+          if(on!==s.onTarget) {
+            s.onTarget=on;
+            el('hint').textContent=on?'Стой здесь до удара!':'Вернись в жёлтый круг!';
+            if(on) ctx.beep(850,.1,'triangle',.1);
+          }
+          if(s.p===1) send({do:'cover',rev:play.rev,x:Math.round(s.player),ms:s.limit});
+        }
       } else if(s.mode==='shoot'||s.mode==='rebound') {
         s.p=clamp(s.age/(s.mode==='shoot'?.49:.32));
         if(s.p===1) result();
@@ -301,7 +329,7 @@
     }
     const observer=new ResizeObserver(resize);observer.observe(field);
     resize();score();mode('intro','Финал ледовой лиги');
-    talk('Мы в финале! Я защищаю ворота, ты забиваешь. Кто первым забьёт четыре гола, поднимет кубок!', 'НА ЛЁД',serve);
+    talk('Играем до четырёх голов! Я в воротах. Ты забиваешь и помогаешь мне в защите. Осторожно, «Буря» запоминает твои броски!', 'НА ЛЁД',serve);
     frameId=requestAnimationFrame(frame);
     return {stop(){
       cancelAnimationFrame(frameId);observer.disconnect();events.abort();portrait.destroy();

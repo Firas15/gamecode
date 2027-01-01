@@ -208,7 +208,7 @@
       if(!s.auto) {
         const side=Math.sign(s.shot.to);
         showPhoto(snapshot(s.shot,side));
-        hint(s.saved?'Сейв! Пример сохранён':'Шайба прошла. Пример всё равно полезен!');
+        hint(s.saved?'Поймали! Запишу цвет и сторону.':'Пропустили, но я видел, куда попала шайба. Запишу!');
         memories.push({...s.shot,side});
         if(memories.length>24) memories.splice(12,1);
       }
@@ -226,33 +226,43 @@
         talk('Сработало! На новых бросках я сам выбирал сторону по цвету шайбы.', 'ИТОГИ',finish,'happy',
           '<div class="hk-tip">Мои сейвы &nbsp; '+play.botSaves+' / '+play.tests+'</div>');
       } else if(play.phase==='train') {
-        talk('Сравню все твои примеры. Куда чаще летели синие шайбы? А красные?', 'ОБУЧИТЬ НУЛИКА',train,'curious',pair());
+        talk('Примеры собраны! Теперь я буду угадывать по цвету, сверяться с ответами и исправлять ошибки.', 'ОБУЧИТЬ НУЛИКА',train,'curious',pair());
       } else if(play.phase==='play' && play.count===1) {
         talk('На фото синяя шайба. Она полетела влево. Цвет и сторона вместе — мой первый пример!', 'СНЯТЬ КРАСНУЮ',charge,'happy',
           snapshot(memories[0],memories[0].side));
       } else if(play.phase==='play' && play.count===2) {
         talk('А красная полетела вправо! Теперь я сам делаю снимки. Ты лови шайбы!', 'В ВОРОТА',charge,'happy',pair());
       } else if(play.phase==='play' && play.count===6) {
-        talk('У меня уже три синие шайбы. Все три попали слева! А куда попадают красные?', 'ИГРАТЬ ДАЛЬШЕ',charge,'hello');
+        talk('Три синие шайбы ушли влево. А куда летели красные?', 'ДАЛЬШЕ',charge,'curious',
+          '<div class="hk-pick"><button type="button" data-answer="-1">← ВЛЕВО</button><button type="button" data-answer="1">ВПРАВО →</button></div>');
+        el('go').hidden=true;
+        hint('Выбери сторону кнопкой или стрелкой');
+        el('demo').querySelector('button').focus({preventScroll:true});
       } else if(play.phase==='play' && play.count===play.goal) {
         talk('Примеры собраны! Осталось немного потренироваться у ворот. Я замедлю шайбу.', 'ПОПРОБОВАТЬ',charge);
       } else charge();
     }
+    function recall(d) {
+      if(!el('go').hidden) return;
+      const correct=memories.find(m=>m.color==='red').side;
+      el('words').textContent=d===correct?'Точно! Теперь попробуй двигаться по цвету, пока шайба ещё далеко.':'Посмотри на снимки. Красные летели вправо. Попробуй встать там заранее!';
+      el('demo').innerHTML=pair();
+      el('go').hidden=false;el('go').focus({preventScroll:true});
+      hint('Нажми «Дальше» или пробел');
+      ctx.beep(d===correct?880:330,.12,'triangle',.1);
+    }
+    on(el('demo'),'click',e=>{if(e.target.dataset.answer) recall(Number(e.target.dataset.answer));});
     function train() {
       mode('train'); clear();
-      hint('Каждый огонёк — один твой пример');
+      hint('Смотри, к какой стороне сдвинется каждая шайба');
       board('ОБУЧЕНИЕ','ИЩУ СВЯЗЬ');
       el('shade').hidden=false;
-      el('words').textContent='Моя нейросеть пробует угадать сторону по цвету и сверяется с твоими примерами.';
+      el('words').textContent='Сначала я не знаю, куда летит шайба. С каждым кругом тренировки мой прогноз меняется.';
       el('go').disabled=true; el('go').textContent='УЧУСЬ…';
       delete el('demo').dataset.frame;
-      el('demo').innerHTML=pair();
-      for(const row of el('demo').querySelectorAll('.hk-snapshot')) {
-        const color=row.querySelector('i').className;
-        const dots=memories.filter(m=>m.color===color).map(()=>'<i></i>').join('');
-        row.insertAdjacentHTML('beforeend','<div class="hk-dots '+color+'">'+dots+'</div>');
-      }
-      send({do:play.phase,rev:play.rev});
+      el('demo').innerHTML='<div class="hk-scale"><span>← ВЛЕВО</span><span>ВПРАВО →</span></div>'+
+        ['blue','red'].map(c=>'<div class="hk-snap hk-meter"><i class="'+c+'"></i></div>').join('');
+      send({do:play.phase,rev:play.rev},()=>{s.age=0;});
     }
     function trained() {
       s.auto=true; update(); board('НУЛИК','Я ГОТОВ!');
@@ -269,14 +279,17 @@
       s.flash=Math.max(0,s.flash-5*dt);
       if(s.mode==='dialog'||s.mode==='sync') return;
       if(s.mode==='train') {
-        const i=Math.min(memories.length-1,Math.floor(s.age/.3));
+        if(busy) return;
+        const history=play.history;
+        const i=Math.min(history.length-1,Math.floor(s.age/.21));
         if(el('demo').dataset.frame!==String(i)) {
           el('demo').dataset.frame=i;
-          const dot=el('demo').querySelector('.hk-dots.'+memories[i].color+' i:not(.lit)');
-          if(dot) dot.classList.add('lit');
+          for(const dot of el('demo').querySelectorAll('.hk-meter i')) {
+            dot.style.left=(5+.9*history[i][dot.className])+'%';
+          }
           ctx.beep(300+30*i,.08,'triangle',.085);
         }
-        if(s.age>memories.length*.3+.7 && !busy) trained();
+        if(s.age>history.length*.21+.9) trained();
         return;
       }
       const d=held.size?[...held.values()].at(-1):0;
@@ -354,6 +367,10 @@
     on(el('go'),'click',advance);
     on(document,'keydown',e=>{
       if(e.altKey||e.ctrlKey||e.metaKey) return;
+      if(el('go').hidden) {
+        if(controls[e.code]) {e.preventDefault();recall(controls[e.code]);}
+        return;
+      }
       if(e.code==='Space'||e.code==='Enter') {
         if(e.target.id==='btn-esc') return;
         e.preventDefault();

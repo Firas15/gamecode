@@ -67,9 +67,11 @@
 .hk-snap .blue::after { transform:rotate(90deg); }
 .hk-examples { display:flex; flex-direction:column; align-items:center; gap:7px; }
 .hk-examples .hk-snapshot { display:grid; grid-template-columns:auto 1fr auto; width:min(298px,100%); }
-.hk-dots { grid-column:1/-1; display:flex; gap:4px; }
-.hk-dots i { flex:1; height:7px; background:#243954; }
-.hk-dots .lit { background:currentColor; box-shadow:0 0 7px currentColor; }
+.hk-pick { display:flex; gap:10px; justify-content:center; }
+.hk-pick button { padding:12px 8px; border:2px solid #53edff; color:white; background:#174470; font-size:clamp(9px,2.4vw,12px); min-height:46px; }
+.hk-pick button:hover { color:#081c36; background:#6bffef; }
+.hk-scale { display:flex; justify-content:space-between; color:#ffe477; font-size:10px; }
+#hk-demo .hk-meter { margin-top:7px; width:100%; height:33px; border-color:#446c95; background:linear-gradient(90deg,transparent 49.5%,#5982ac 49.5% 50.5%,transparent 50.5%),linear-gradient(transparent 46%,#5982ac 46% 54%,transparent 54%); }
 #work.watching .hk-controls button, #work[data-phase=dialog] .hk-controls button,
 #work[data-phase=train] .hk-controls button { visibility:hidden; }
 #work.watching #rink { cursor:default; }
@@ -77,7 +79,7 @@
 @media(prefers-reduced-motion:no-preference) {
   #hk-talk,.hk-snapshot { animation:hk-pop .22s ease-out; }
   #hk-shade { animation:hk-fade .22s ease-out; }
-  .hk-dots .lit { animation:hk-pop .22s ease-out; }
+  .hk-meter i { transition:left .22s linear; }
   @keyframes hk-fade { from {opacity:0;} }
   @keyframes hk-pop { from {opacity:0;transform:translateY(8px) scale(.96);} }
 }
@@ -139,6 +141,8 @@
 #work.trick[data-phase=aim] #rink { cursor:crosshair; }
 #work.trick[data-phase=label] #rink { cursor:pointer; }
 .trick-controls button:disabled { visibility:hidden; }
+.trick-controls button.ring-key { font-size:clamp(8px,2vw,11px); }
+.trick-controls button.ring-key.bolt { color:#ffe56b; border-color:#ffbd40; background:#452a4b; }
 #work.trick[data-phase=aim] #hk-hint,#work.trick[data-phase=label] #hk-hint { color:#ffe477; }
 #work.trick .hk-examples .hk-snapshot { width:min(340px,100%); }
 @media(max-width:760px) {
@@ -228,7 +232,7 @@
 #work.final #hk-hint { width:min(660px,92%); }
 #work.final #hk-pad:not([hidden]) { display:flex; flex:none; gap:7px; }
 #work.final #hk-shot,#work.final #hk-end { width:146px; font-size:13px; background:#49ffc2; color:#061734; border-color:#aeffe4; }
-#work.final #hk-shot:disabled { background:#17345e; color:#ffe457; border-color:#39618c; }
+#work.final[data-phase=cover] #hk-pad button[data-dir] { width:clamp(95px,22vw,150px); }
 #work.final #hk-end { flex:none; background:#ffe457; border-color:#fff1b1; }
 #work.final[data-phase=cover] #hk-hint,#work.final[data-phase=cup] #hk-hint { color:#ffe457; }
 @media(max-width:760px) {

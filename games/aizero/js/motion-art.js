@@ -210,6 +210,14 @@
       beam(first,130,second,204,ice);
       if(correct) beam(second,204,X(s.choice*s.spacing),278,mint);
       else if(tracing && s.hover!==null) beam(second,204,X(s.hover*s.spacing),278,gold);
+      // Два одинаковых шага за одинаковое время. На проверке не раскрываем ответ.
+      if(!s.reduced && (tracing || s.mode==='predict')) {
+        const extend=correct && s.mode!=='checking';
+        const k=(s.age*1.35)%(extend?2:1);
+        const u=first+(second-first)*k,v=130+74*k;
+        const c=k<1?ice:mint;
+        light(u,v,17,c+'bd');disk(u,v,5,4,ink);disk(u,v,4,3,c);
+      }
       puck(first,130,a.color);frameMark(first,130,1);
     }
     if(frames && !a.first && s.mode!=='save') {

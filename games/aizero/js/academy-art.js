@@ -129,6 +129,19 @@
       for(let j=-10;j<=10;j++) px(cx+j*w/10,64,1,269,'#73bcff12');
       title(test?'ЭКЗАМЕН':'АКАДЕМИЯ',test?'НУЛИК ИГРАЕТ':'ТЫ ТРЕНЕР');
       const targets=s.slots;
+      if(s.quiz!==null) {
+        const a=targets[s.quiz];
+        sample(a,cx,102,1.56);
+        text(labels[a.kind],cx,133,10,white);
+        text('ЧТО ВЫБЕРЕТ НУЛИК?',cx,158,9,gold);
+        s.coaches.forEach((id,i)=>{
+          const x=center(cx*2,3,i),on=s.over===i||s.keySlot===i;
+          panel(x-39,178,78,111,on?'#294372':'#0e2243',on?gold:colors[id]);
+          pad(x,247,colors[id],28);coach(id,x,225,1.15);
+          text(names[id],x,270,9,white);
+        });
+        return;
+      }
       targets.forEach((a,i)=>{
         const x=center(cx*2,targets.length,i);
         const selected=s.over===i||s.keySlot===i;
@@ -204,6 +217,12 @@
       text(names[a.move],54,24,8,colors[a.move]);
       if(!a.saved) {
         line(-7,-8,7,6,c,4);line(-7,6,7,-8,c,4);
+      }
+      if(s.test) {
+        const count=s.record.filter(r=>r.saved&&r.kind===a.kind&&r.move===a.move).length;
+        panel(-95,42,190,26,ink);
+        text('НА ТРЕНИРОВКЕ',-27,55,8,white);
+        for(let i=0;i<count;i++) star(38+i*20,55,7);
       }
       g.restore();
     }
